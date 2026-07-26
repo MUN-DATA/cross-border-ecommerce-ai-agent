@@ -1,0 +1,67 @@
+# Agentic Business Intelligence Platform
+
+面向零售与电商经营场景的企业数据智能 Agent 项目。
+
+项目目标是让用户通过自然语言查询经营数据和业务制度，由系统调用
+Text-to-SQL、RAG与数据诊断工具，生成带数据证据和文档引用的分析结果。
+
+> 当前处于早期开发阶段。项目中的客户、订单、评论和退款数据均为模拟数据，
+> 不代表任何真实企业。
+
+## 当前进度
+
+- [x] FastAPI本地服务与请求校验
+- [x] PostgreSQL业务数据模型
+- [x] 模拟业务数据
+- [x] 多表JOIN与商品风险汇总查询
+- [ ] FastAPI连接PostgreSQL
+- [ ] 安全Text-to-SQL
+- [ ] RAG政策知识库
+- [ ] 可控Agent工作流
+- [ ] 评估与可观测性
+- [ ] Docker与自动化测试
+
+## 当前数据模型
+
+```text
+customers 1 ──< orders 1 ──< order_items >── 1 products
+    │               │              │
+    │               │              ├──< reviews
+    │               │              └──< refunds
+    │               ├── 0..1 shipments
+    └──< support_tickets >── 0..1 orders
+```
+
+详细设计见：
+
+- `docs/DAY_2_SCHEMA.md`
+- `docs/DAY_2_SEED_DATA.md`
+
+## 技术栈
+
+- Python
+- FastAPI
+- Pydantic
+- PostgreSQL
+- SQLAlchemy（下一阶段）
+- pytest
+
+## 本地开发
+
+激活项目环境：
+
+```bash
+conda activate ecommerce-agent
+```
+
+启动API：
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+接口文档：
+
+```text
+http://127.0.0.1:8000/docs
+```
