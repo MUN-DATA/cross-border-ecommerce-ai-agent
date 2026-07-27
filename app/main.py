@@ -1,7 +1,13 @@
+from decimal import Decimal
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
+
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.database import check_database_connection, engine
+from app.repositories.products import fetch_active_products
 
 
 app = FastAPI(
@@ -28,6 +34,24 @@ class ReviewAnalysis(BaseModel):
     summary: str
 
 
+class DatabaseHealthResponse(BaseModel):
+    """Structured response for the database health check."""
+
+    status: Literal["healthy"]
+    database: Literal["connected"]
+
+
+class ProductResponse(BaseModel):
+    """Product data returned by the API."""
+
+    product_id: int
+    sku: str
+    product_name: str
+    category: str
+    unit_price: Decimal
+    status: str
+
+
 @app.get("/")
 def read_root() -> dict[str, str]:
     return {
@@ -39,6 +63,51 @@ def read_root() -> dict[str, str]:
 @app.get("/health")
 def health_check() -> dict[str, str]:
     return {"status": "healthy"}
+
+
+@app.get(
+    "/health/database",
+    response_model=DatabaseHealthResponse,
+)
+def database_health_check() -> DatabaseHealthResponse:
+    """Check whether the API can communicate with PostgreSQL."""
+
+    try:
+        is_connected = check_database_connection()
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database is unavailable.",
+        ) from exc
+
+    if not is_connected:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database health check failed.",
+        )
+
+    return DatabaseHealthResponse(
+        status="healthy",
+        database="connected",
+    )
+
+
+@app.get(
+    "/products",
+    response_model=list[ProductResponse],
+)
+def list_products() -> list[ProductResponse]:
+    """Return all active products from PostgreSQL."""
+
+    try:
+        rows = fetch_active_products(engine)
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to retrieve products.",
+        ) from exc
+
+    return [ProductResponse(**row) for row in rows]
 
 
 @app.post("/reviews/analyze", response_model=ReviewAnalysis)

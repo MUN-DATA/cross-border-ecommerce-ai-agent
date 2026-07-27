@@ -14,12 +14,14 @@ Text-to-SQL、RAG与数据诊断工具，生成带数据证据和文档引用的
 - [x] PostgreSQL业务数据模型
 - [x] 模拟业务数据
 - [x] 多表JOIN与商品风险汇总查询
-- [ ] FastAPI连接PostgreSQL
+- [x] FastAPI连接PostgreSQL
+- [x] 商品数据访问层与数据库异常处理
+- [x] API正常及数据库故障自动化测试
 - [ ] 安全Text-to-SQL
 - [ ] RAG政策知识库
 - [ ] 可控Agent工作流
 - [ ] 评估与可观测性
-- [ ] Docker与自动化测试
+- [ ] Docker与更完整的自动化测试
 
 ## 当前数据模型
 
@@ -43,7 +45,8 @@ customers 1 ──< orders 1 ──< order_items >── 1 products
 - FastAPI
 - Pydantic
 - PostgreSQL
-- SQLAlchemy（下一阶段）
+- SQLAlchemy
+- psycopg
 - pytest
 
 ## 本地开发
