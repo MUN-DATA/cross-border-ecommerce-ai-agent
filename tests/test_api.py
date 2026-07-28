@@ -11,6 +11,10 @@ os.environ.setdefault(
 )
 
 import app.main as main_module  # noqa: E402
+from app.tools.product_risk import (  # noqa: E402
+    ProductRiskMetrics,
+    ProductRiskToolResult,
+)
 
 
 client = TestClient(main_module.app)
@@ -104,23 +108,26 @@ def test_list_products_returns_503_on_database_error(monkeypatch) -> None:
 
 
 def test_get_product_risk_returns_structured_metrics(monkeypatch) -> None:
-    product_risk = {
-        "product_id": 2,
-        "sku": "SKU-002",
-        "product_name": "便携榨汁杯",
-        "units_sold": 2,
-        "sales_amount": Decimal("318.00"),
-        "review_count": 2,
-        "average_rating": Decimal("1.50"),
-        "low_rating_count": 2,
-        "refunded_item_count": 2,
-        "refund_amount": Decimal("318.00"),
-        "refund_rate_percent": Decimal("100.00"),
-    }
+    product_risk = ProductRiskToolResult(
+        status="success",
+        data=ProductRiskMetrics(
+            product_id=2,
+            sku="SKU-002",
+            product_name="便携榨汁杯",
+            units_sold=2,
+            sales_amount=Decimal("318.00"),
+            review_count=2,
+            average_rating=Decimal("1.50"),
+            low_rating_count=2,
+            refunded_item_count=2,
+            refund_amount=Decimal("318.00"),
+            refund_rate_percent=Decimal("100.00"),
+        ),
+    )
     monkeypatch.setattr(
-        main_module,
-        "fetch_product_risk",
-        lambda _engine, _product_id: product_risk,
+        main_module.product_risk_tool,
+        "run",
+        lambda _tool_input: product_risk,
     )
 
     response = client.get("/products/2/risk")
@@ -145,9 +152,13 @@ def test_get_product_risk_returns_404_when_product_is_missing(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
-        main_module,
-        "fetch_product_risk",
-        lambda _engine, _product_id: None,
+        main_module.product_risk_tool,
+        "run",
+        lambda _tool_input: ProductRiskToolResult(
+            status="not_found",
+            error_code="product_not_found",
+            message="Product not found.",
+        ),
     )
 
     response = client.get("/products/999/risk")
@@ -157,13 +168,15 @@ def test_get_product_risk_returns_404_when_product_is_missing(
 
 
 def test_get_product_risk_returns_503_on_database_error(monkeypatch) -> None:
-    def raise_database_error(_engine, _product_id):
-        raise SQLAlchemyError("database unavailable")
-
     monkeypatch.setattr(
-        main_module,
-        "fetch_product_risk",
-        raise_database_error,
+        main_module.product_risk_tool,
+        "run",
+        lambda _tool_input: ProductRiskToolResult(
+            status="error",
+            error_code="database_unavailable",
+            message="Unable to retrieve product risk metrics.",
+            retryable=True,
+        ),
     )
 
     response = client.get("/products/2/risk")
@@ -176,5 +189,11 @@ def test_get_product_risk_returns_503_on_database_error(monkeypatch) -> None:
 
 def test_get_product_risk_rejects_non_integer_product_id() -> None:
     response = client.get("/products/not-a-number/risk")
+
+    assert response.status_code == 422
+
+
+def test_get_product_risk_rejects_non_positive_product_id() -> None:
+    response = client.get("/products/0/risk")
 
     assert response.status_code == 422

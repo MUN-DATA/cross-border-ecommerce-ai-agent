@@ -163,3 +163,86 @@
 - 明确退款率、退款申请率与实际退款完成率的业务口径；
 - 将风险查询进一步封装为受控SQL工具输入输出；
 - 逐步建立统一Tool接口，但不提前搭建空的Agent框架。
+
+## Day 5：第一个受控SQL工具
+
+### 今日主目标
+
+将商品风险查询从“只能被一个FastAPI路由调用的数据库函数”，升级为
+API与未来Agent Runtime都能调用的结构化工具。
+
+### 已完成
+
+- 新增`ProductRiskToolInput`，要求`product_id`必须是大于0的整数；
+- 新增`ProductRiskMetrics`，约束成功结果中的业务指标结构；
+- 新增`ProductRiskToolResult`，统一表示成功、商品不存在和数据库故障；
+- 新增`ProductRiskTool`，封装工具名称、描述、输入Schema、输出Schema和执行方法；
+- 将`GET /products/{product_id}/risk`改为调用工具，而不是直接调用Repository；
+- 将数据库异常转换为`database_unavailable`，并标记为可重试错误；
+- 为工具增加成功、空结果、数据库异常和非法参数4类单元测试；
+- 为API增加非正数路径参数测试，测试总数达到14项；
+- 使用真实PostgreSQL数据验证`product_id=2`能够返回结构化成功结果。
+
+### 当前调用链
+
+```text
+HTTP请求
+→ FastAPI路由
+→ ProductRiskToolInput参数校验
+→ ProductRiskTool
+→ Repository
+→ SQLAlchemy
+→ psycopg
+→ PostgreSQL
+→ ProductRiskToolResult
+→ FastAPI转换为HTTP响应
+```
+
+未来Agent不需要经过HTTP路由，可以直接从Agent Runtime调用同一个工具：
+
+```text
+Agent Runtime
+→ ProductRiskToolInput参数校验
+→ ProductRiskTool
+→ Repository
+→ PostgreSQL
+→ ProductRiskToolResult
+→ Agent决定继续、重试或结束
+```
+
+### 核心理解
+
+- Tool不是普通函数换一个名字，而是具有稳定名称、用途说明、输入格式、
+  输出格式和错误约定的可调用能力；
+- Repository只负责数据库访问，Tool负责把数据库结果转换成Agent能够理解的
+  统一状态；
+- `retryable=True`表示数据库暂时不可用时，未来Agent可以在有限策略内重试；
+- 商品不存在属于正常业务结果，不应该伪装成数据库异常，也不应该重试；
+- 受控SQL工具只执行开发者预先定义的只读查询，比允许模型生成并执行任意SQL更安全；
+- FastAPI与未来Agent共用同一个工具，可避免两套业务逻辑逐渐不一致。
+
+### 测试与排错
+
+- 在`base`环境运行测试会因缺少FastAPI而失败；
+- 使用项目环境运行：
+
+```bash
+conda run -n ecommerce-agent python -m pytest -q
+```
+
+- 验收结果：14项测试全部通过；
+- 当前存在一个来自测试依赖的弃用警告，不影响测试通过，后续升级依赖时处理。
+
+### 当前限制
+
+- 目前只有一个具体工具，还没有Tool Registry；
+- 工具仍是同步执行，尚未加入超时、有限重试和Trace；
+- 当前数据库错误统一归类为`database_unavailable`，后续需要更细的错误分类；
+- 当前SQL是固定模板，不是自然语言Text-to-SQL。
+
+### 下一步
+
+- 提炼所有工具都应遵守的统一协议；
+- 实现最小Tool Registry并注册`get_product_risk`；
+- 通过工具名称查找和调用工具；
+- 测试重复注册、未知工具和参数校验失败等路径。

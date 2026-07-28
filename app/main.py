@@ -1,13 +1,14 @@
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, Path, status
 from pydantic import BaseModel, Field
 
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import check_database_connection, engine
-from app.repositories.products import fetch_active_products, fetch_product_risk
+from app.repositories.products import fetch_active_products
+from app.tools.product_risk import ProductRiskTool, ProductRiskToolInput
 
 
 app = FastAPI(
@@ -15,6 +16,8 @@ app = FastAPI(
     description="Backend API for the e-commerce AI agent project.",
     version="0.2.0",
 )
+
+product_risk_tool = ProductRiskTool(engine)
 
 
 class ReviewRequest(BaseModel):
@@ -130,24 +133,33 @@ def list_products() -> list[ProductResponse]:
     "/products/{product_id}/risk",
     response_model=ProductRiskResponse,
 )
-def get_product_risk(product_id: int) -> ProductRiskResponse:
+def get_product_risk(
+    product_id: Annotated[int, Path(gt=0)],
+) -> ProductRiskResponse:
     """Return aggregated business risk indicators for one product."""
 
-    try:
-        row = fetch_product_risk(engine, product_id)
-    except SQLAlchemyError as exc:
+    tool_input = ProductRiskToolInput(product_id=product_id)
+    result = product_risk_tool.run(tool_input)
+
+    if result.status == "error":
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Unable to retrieve product risk metrics.",
-        ) from exc
-
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Product not found.",
+            detail=result.message,
         )
 
-    return ProductRiskResponse(**row)
+    if result.status == "not_found":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=result.message,
+        )
+
+    if result.data is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Product risk tool returned an invalid result.",
+        )
+
+    return ProductRiskResponse(**result.data.model_dump())
 
 
 @app.post("/reviews/analyze", response_model=ReviewAnalysis)
