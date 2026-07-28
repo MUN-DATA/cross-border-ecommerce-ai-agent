@@ -246,3 +246,60 @@ conda run -n ecommerce-agent python -m pytest -q
 - 实现最小Tool Registry并注册`get_product_risk`；
 - 通过工具名称查找和调用工具；
 - 测试重复注册、未知工具和参数校验失败等路径。
+
+## Day 5（继续）：最小Tool Registry
+
+### 本次增量目标
+
+让系统不再依赖代码直接持有某一个具体工具，而是可以通过稳定名称发现并调用
+已注册工具，为后续Agent动态选择工具建立统一入口。
+
+### 已完成
+
+- 新增泛型`BaseTool`，统一规定工具名称、描述、输入Schema、输出Schema和执行方法；
+- 新增`invoke()`，负责把原始字典参数交给Pydantic校验并验证工具输出；
+- 新增`ToolDefinition`，将工具说明和输入输出JSON Schema变成机器可读数据；
+- 新增`ToolRegistry`，支持注册、查找、列出和按名称调用工具；
+- 重复注册同名工具时抛出`ToolAlreadyRegisteredError`；
+- 调用未知工具时抛出`ToolNotFoundError`；
+- 让`ProductRiskTool`继承统一的`BaseTool`；
+- 商品风险API现在通过Registry中的`get_product_risk`名称调用工具；
+- 新增`GET /tools`，可以查看当前已注册工具及其Schema；
+- 新增5项测试，测试总数达到19项；
+- 使用真实PostgreSQL验证Registry能按名称调用商品风险工具。
+
+### 当前调用链
+
+```text
+FastAPI或未来Agent Runtime
+→ ToolRegistry.invoke("get_product_risk", 原始参数)
+→ 根据名称找到ProductRiskTool
+→ ProductRiskToolInput校验参数
+→ ProductRiskTool.run()
+→ Repository与PostgreSQL
+→ ProductRiskToolResult校验输出
+→ 返回调用方
+```
+
+### 为什么需要Registry
+
+- 调用方只依赖稳定工具名称，不需要了解具体Python类存放在哪里；
+- 所有工具通过统一入口完成输入和输出校验；
+- 新增工具时主要是实现统一协议并注册，不需要在Agent核心代码中增加大量
+  工具专用`if/else`；
+- Agent可以读取工具名称、描述和JSON Schema，判断工具用途并生成合法参数；
+- 重复名称和未知名称会明确失败，避免静默调用错误工具。
+
+### 验收结果
+
+- 19项自动化测试全部通过；
+- `GET /tools`能够返回`get_product_risk`及其输入输出Schema；
+- Registry通过名称调用真实数据库成功；
+- 重复注册、未知工具和非法参数路径均有测试覆盖。
+
+### 当前限制
+
+- 目前Registry只有一个真实业务工具；
+- 尚未加入工具调用超时、重试执行、Trace和权限等级；
+- Agent Runtime尚未实现，当前工具选择仍由程序固定指定；
+- 下一步应先增加第二个具有真实业务价值的工具，验证Registry的扩展能力。

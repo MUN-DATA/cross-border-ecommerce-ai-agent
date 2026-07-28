@@ -8,7 +8,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import check_database_connection, engine
 from app.repositories.products import fetch_active_products
-from app.tools.product_risk import ProductRiskTool, ProductRiskToolInput
+from app.tools.base import ToolDefinition
+from app.tools.product_risk import ProductRiskTool, ProductRiskToolResult
+from app.tools.registry import ToolRegistry
 
 
 app = FastAPI(
@@ -18,6 +20,8 @@ app = FastAPI(
 )
 
 product_risk_tool = ProductRiskTool(engine)
+tool_registry = ToolRegistry()
+tool_registry.register(product_risk_tool)
 
 
 class ReviewRequest(BaseModel):
@@ -112,6 +116,16 @@ def database_health_check() -> DatabaseHealthResponse:
 
 
 @app.get(
+    "/tools",
+    response_model=list[ToolDefinition],
+)
+def list_tools() -> list[ToolDefinition]:
+    """Return registered tool definitions for discovery and inspection."""
+
+    return tool_registry.list_definitions()
+
+
+@app.get(
     "/products",
     response_model=list[ProductResponse],
 )
@@ -138,8 +152,12 @@ def get_product_risk(
 ) -> ProductRiskResponse:
     """Return aggregated business risk indicators for one product."""
 
-    tool_input = ProductRiskToolInput(product_id=product_id)
-    result = product_risk_tool.run(tool_input)
+    result = ProductRiskToolResult.model_validate(
+        tool_registry.invoke(
+            "get_product_risk",
+            {"product_id": product_id},
+        )
+    )
 
     if result.status == "error":
         raise HTTPException(

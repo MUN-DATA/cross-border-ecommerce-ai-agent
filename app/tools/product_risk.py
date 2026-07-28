@@ -6,6 +6,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.repositories.products import fetch_product_risk
+from app.tools.base import BaseTool
 
 
 class ProductRiskToolInput(BaseModel):
@@ -43,7 +44,9 @@ class ProductRiskToolResult(BaseModel):
     retryable: bool = False
 
 
-class ProductRiskTool:
+class ProductRiskTool(
+    BaseTool[ProductRiskToolInput, ProductRiskToolResult]
+):
     """Controlled read-only tool for one product's operating-risk metrics."""
 
     name = "get_product_risk"

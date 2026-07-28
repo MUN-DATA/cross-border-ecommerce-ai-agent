@@ -19,8 +19,8 @@ Text-to-SQL、RAG与数据诊断工具，生成带数据证据和文档引用的
 - [x] API正常及数据库故障自动化测试
 - [x] 单商品经营风险指标API（销量、评论、退款）
 - [x] 首个结构化受控SQL工具（商品风险查询）
+- [x] 最小Tool Registry（注册、发现和按名称调用）
 - [ ] 安全Text-to-SQL
-- [ ] Tool Registry
 - [ ] RAG政策知识库
 - [ ] 可控Agent工作流
 - [ ] 评估与可观测性
@@ -77,6 +77,7 @@ http://127.0.0.1:8000/docs
 ```text
 GET /products
 GET /products/{product_id}/risk
+GET /tools
 ```
 
 当前首个可复用工具：
@@ -88,3 +89,7 @@ get_product_risk
 该工具使用Pydantic校验输入和输出，将数据库查询结果统一为
 `success`、`not_found`或`error`状态，可同时供FastAPI接口和后续Agent
 Runtime调用。它只执行预先定义的只读查询，不允许调用方提交任意SQL。
+
+`ToolRegistry`负责集中注册工具、拒绝重复名称、输出工具的JSON Schema，
+并通过稳定名称调用工具。当前商品风险API已通过Registry调用
+`get_product_risk`，后续新增工具不需要在Agent核心逻辑中堆叠工具专用判断。

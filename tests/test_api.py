@@ -59,6 +59,18 @@ def test_database_health_check_returns_503_on_database_error(monkeypatch) -> Non
     assert response.json() == {"detail": "Database is unavailable."}
 
 
+def test_list_tools_returns_registered_tool_definition() -> None:
+    response = client.get("/tools")
+
+    assert response.status_code == 200
+    definitions = response.json()
+    assert len(definitions) == 1
+    assert definitions[0]["name"] == "get_product_risk"
+    assert definitions[0]["input_schema"]["properties"]["product_id"][
+        "exclusiveMinimum"
+    ] == 0
+
+
 def test_list_products_returns_structured_products(monkeypatch) -> None:
     product_rows = [
         {
