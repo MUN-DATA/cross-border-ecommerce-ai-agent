@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import check_database_connection, engine
-from app.repositories.products import fetch_active_products
+from app.repositories.products import fetch_active_products, fetch_product_risk
 
 
 app = FastAPI(
@@ -50,6 +50,22 @@ class ProductResponse(BaseModel):
     category: str
     unit_price: Decimal
     status: str
+
+
+class ProductRiskResponse(BaseModel):
+    """Aggregated sales, review, and refund metrics for one product."""
+
+    product_id: int
+    sku: str
+    product_name: str
+    units_sold: int
+    sales_amount: Decimal
+    review_count: int
+    average_rating: Decimal | None
+    low_rating_count: int
+    refunded_item_count: int
+    refund_amount: Decimal
+    refund_rate_percent: Decimal
 
 
 @app.get("/")
@@ -108,6 +124,30 @@ def list_products() -> list[ProductResponse]:
         ) from exc
 
     return [ProductResponse(**row) for row in rows]
+
+
+@app.get(
+    "/products/{product_id}/risk",
+    response_model=ProductRiskResponse,
+)
+def get_product_risk(product_id: int) -> ProductRiskResponse:
+    """Return aggregated business risk indicators for one product."""
+
+    try:
+        row = fetch_product_risk(engine, product_id)
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to retrieve product risk metrics.",
+        ) from exc
+
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Product not found.",
+        )
+
+    return ProductRiskResponse(**row)
 
 
 @app.post("/reviews/analyze", response_model=ReviewAnalysis)

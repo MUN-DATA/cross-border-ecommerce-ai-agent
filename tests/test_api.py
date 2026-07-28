@@ -101,3 +101,80 @@ def test_list_products_returns_503_on_database_error(monkeypatch) -> None:
 
     assert response.status_code == 503
     assert response.json() == {"detail": "Unable to retrieve products."}
+
+
+def test_get_product_risk_returns_structured_metrics(monkeypatch) -> None:
+    product_risk = {
+        "product_id": 2,
+        "sku": "SKU-002",
+        "product_name": "便携榨汁杯",
+        "units_sold": 2,
+        "sales_amount": Decimal("318.00"),
+        "review_count": 2,
+        "average_rating": Decimal("1.50"),
+        "low_rating_count": 2,
+        "refunded_item_count": 2,
+        "refund_amount": Decimal("318.00"),
+        "refund_rate_percent": Decimal("100.00"),
+    }
+    monkeypatch.setattr(
+        main_module,
+        "fetch_product_risk",
+        lambda _engine, _product_id: product_risk,
+    )
+
+    response = client.get("/products/2/risk")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "product_id": 2,
+        "sku": "SKU-002",
+        "product_name": "便携榨汁杯",
+        "units_sold": 2,
+        "sales_amount": "318.00",
+        "review_count": 2,
+        "average_rating": "1.50",
+        "low_rating_count": 2,
+        "refunded_item_count": 2,
+        "refund_amount": "318.00",
+        "refund_rate_percent": "100.00",
+    }
+
+
+def test_get_product_risk_returns_404_when_product_is_missing(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(
+        main_module,
+        "fetch_product_risk",
+        lambda _engine, _product_id: None,
+    )
+
+    response = client.get("/products/999/risk")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Product not found."}
+
+
+def test_get_product_risk_returns_503_on_database_error(monkeypatch) -> None:
+    def raise_database_error(_engine, _product_id):
+        raise SQLAlchemyError("database unavailable")
+
+    monkeypatch.setattr(
+        main_module,
+        "fetch_product_risk",
+        raise_database_error,
+    )
+
+    response = client.get("/products/2/risk")
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": "Unable to retrieve product risk metrics.",
+    }
+
+
+def test_get_product_risk_rejects_non_integer_product_id() -> None:
+    response = client.get("/products/not-a-number/risk")
+
+    assert response.status_code == 422

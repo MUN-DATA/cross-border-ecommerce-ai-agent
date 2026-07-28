@@ -17,6 +17,7 @@ Text-to-SQL、RAG与数据诊断工具，生成带数据证据和文档引用的
 - [x] FastAPI连接PostgreSQL
 - [x] 商品数据访问层与数据库异常处理
 - [x] API正常及数据库故障自动化测试
+- [x] 单商品经营风险指标API（销量、评论、退款）
 - [ ] 安全Text-to-SQL
 - [ ] RAG政策知识库
 - [ ] 可控Agent工作流
@@ -67,4 +68,11 @@ python -m uvicorn app.main:app --reload
 
 ```text
 http://127.0.0.1:8000/docs
+```
+
+当前主要业务接口：
+
+```text
+GET /products
+GET /products/{product_id}/risk
 ```
