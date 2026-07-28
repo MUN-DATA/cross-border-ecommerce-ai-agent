@@ -1,0 +1,263 @@
+# 可扩展企业级 AI Agent 平台原型：项目总纲
+
+> 主要场景：跨境电商运营分析  
+> 目标岗位：中大厂 AI 应用 / Agent-RAG / AI 后端 / 数据 Agent  
+> 文档状态：活文档  
+> 最后更新：2026-07-28
+
+## 1. 项目目标
+
+构建以 Python 后端为基础的可扩展 Agent 平台原型。系统针对跨境电商业务问题，动态选择 SQL 与 RAG 等工具完成多步骤分析，并提供数据依据、文档引用、错误恢复、执行追踪和可重复评估。
+
+项目不是普通 PDF 知识库聊天、单次 LLM API 调用、模板化框架拼装、复杂多 Agent 演示、Claude Code 复刻或模型训练项目。
+
+项目要证明：
+
+- 能把 AI 接入真实后端与数据系统；
+- 理解 Agent 如何决策、调用工具并完成任务；
+- 能处理错误、状态、上下文、追踪和评估；
+- 能用测试与指标而非主观 Demo 证明质量；
+- 能根据真实中大厂 JD 持续校准。
+
+## 2. 典型业务任务
+
+核心演示问题：
+
+> “分析 SKU-001 最近 30 天退款率上升的原因，结合差评内容和平台售后政策给出可验证的运营建议。”
+
+理想路径：
+
+1. FastAPI 接收请求，Pydantic 校验；
+2. Harness 创建 `request_id`、`session_id`、`run_id`；
+3. Agent 判断需要业务数据和政策知识；
+4. SQL Tool 查询订单、退款、评分和评论趋势；
+5. Agent 识别主要异常原因；
+6. RAG Tool 检索相关政策条款；
+7. 证据不足时有限改写查询或拒答；
+8. Agent 综合数据与引用生成建议；
+9. 保存工具调用、耗时、错误、成本和结果；
+10. Evaluation 对任务完成、工具选择和引用评分。
+
+## 3. 总体架构
+
+```text
+Client / Streamlit / API Consumer
+               ↓
+          FastAPI API
+               ↓
+      Agent Runtime / Harness
+      ├── Context Builder
+      ├── Agent Loop
+      ├── Run State
+      ├── Retry / Timeout / Recovery
+      ├── Tracing / Online Telemetry
+      └── Tool Registry / Executor
+          ├── Controlled SQL Analytics Tool
+          ├── RAG Policy Tool
+          ├── Review Analysis Tool（后续）
+          └── Report Tool（后续）
+          ↓                ↓
+   PostgreSQL         Document / Vector Index
+          ↓                ↓
+       Business Data     Policy Knowledge
+               ↓
+   Offline Evaluation Harness
+```
+
+## 4. 核心模块
+
+### 4.1 API 与数据层
+
+- FastAPI、Pydantic、统一错误响应；
+- PostgreSQL、SQLAlchemy、迁移和种子数据；
+- 商品、订单、评论、退款、政策文档；
+- `agent_runs`、`tool_calls`、`evaluation_results` 按真实需要逐步加入；
+- 主键、外键、约束、索引、事务与数据来源说明。
+
+### 4.2 Tool 协议
+
+工具统一包含：
+
+- `name`
+- `description`
+- `input_schema`
+- `output_schema`
+- `run(tool_input)`：由具体工具实现，接收已经校验的输入；
+- `invoke(arguments)`：当前统一调用入口，负责原始参数与返回结果校验；
+- 结构化成功/错误返回
+
+当前与下一批工具：
+
+1. `get_product_risk`：当前已实现的受控只读 SQL 分析工具；
+2. `search_policy`：下一阶段的普通 RAG 政策检索工具；
+3. `safe_text_to_sql`：后续独立能力，不属于当前受控 SQL 工具。
+
+当前 `ToolRegistry.invoke()` 通过工具的 `invoke()` 完成发现和统一调用。后续 Harness 阶段若增加独立 `ToolExecutor`，它负责跨工具的超时、重试、错误包装和 Trace；不得再创建与现有 `BaseTool.run()/invoke()` 重复的第二套工具协议。
+
+#### 受控 SQL 与 Text-to-SQL
+
+- **Controlled SQL Analytics Tool**：开发者预先定义查询语义、允许的参数、仓储函数和只读边界；当前 `get_product_risk` 属于此类；
+- **Safe Text-to-SQL**：模型根据自然语言生成或构造受约束 SQL，需要表/列白名单、只读权限、语法解析、行数/时延限制与执行前校验；当前尚未实现。
+
+README、总纲和面试表达不得把两者混称。
+
+### 4.3 Agent Runtime / Harness
+
+MVP 状态机：
+
+```text
+RECEIVED
+→ PLANNING
+→ TOOL_REQUESTED
+→ TOOL_RUNNING
+→ OBSERVATION_READY
+→ PLANNING / COMPLETED / FAILED
+```
+
+必须具备：
+
+- 最大步骤数和工具白名单；
+- 参数校验和单工具超时；
+- 有上限的重试和重复调用检测；
+- 追问、拒答、降级和终止；
+- Run State 持久化；
+- Trace。
+
+### 4.4 RAG 与 Agentic RAG
+
+第一版普通 RAG：
+
+- 文档解析、清洗和 Chunking；
+- Embedding、向量检索、Top-K；
+- 带来源引用；
+- 固定测试问题。
+
+第二版可加入 BM25、向量混合检索、RRF、可选 Reranker 和检索评估。
+
+Agentic RAG 只能在普通 RAG、Tool Registry、Agent Loop 和基础 Trace 验证后增加：
+
+- 是否检索判断；
+- 查询拆分/改写；
+- 检索结果自检；
+- 有限重试；
+- 无依据拒答；
+- Token、时延和轮数限制。
+
+### 4.5 Context Engineering
+
+Context Builder 按任务动态选择系统指令、当前请求、必要历史摘要、可用工具、Tool Observation、SQL 结果、RAG 证据与 Token 预算。禁止无差别塞入全部历史、原始数据库行或全部文档片段。
+
+### 4.6 Tracing 与 Evaluation
+
+每次运行记录 request/session/run ID、步骤、工具名、脱敏参数、结果摘要、错误、重试、Token/成本、延迟与最终状态。
+
+- 在线运行数据采集属于产品 Harness / Tracing；
+- 批量执行固定任务、打分、回归比较和报告生成属于离线 Evaluation Harness。
+
+核心指标：
+
+- 工具选择和参数正确率；
+- SQL 成功率与结果正确性；
+- Recall@K / 检索命中率；
+- 引用准确率；
+- 任务完成率；
+- 无依据拒答率；
+- P50 / P95 延迟；
+- 成本、超时率、重试恢复率。
+
+## 5. 分阶段实施计划
+
+### 阶段 0：仓库审计与基线
+
+确认当前代码、测试与运行命令，建立状态表，不误报已有能力。
+
+### 阶段 1：Python 后端与数据基础
+
+完成 FastAPI/Pydantic、PostgreSQL/SQLAlchemy、业务表、种子数据、基础 API 与 pytest。
+
+### 阶段 2：工具地基与两个可独立验证的工具
+
+先完成并验证 Tool Base Protocol、Tool Registry 和 `get_product_risk` 受控 SQL 分析工具；再完成普通 RAG 政策工具。统一输入输出、单元测试和错误规范属于本阶段。
+
+### 阶段 3：Harness MVP
+
+在已验证 Tool Registry 基础上增加 Tool Executor、Agent Loop/State、最大步数、超时、重试、SQL+RAG 联合任务和基础 Trace。
+
+### 阶段 4：可靠性、评估与部署
+
+完成固定评估集、回归指标、失败恢复、Docker Compose、README、架构图、ER 图和 Demo 视频。
+
+### 阶段 5：差异化增强
+
+按多个真实 JD 与剩余时间选择 Redis、混合检索/Reranker、Agentic RAG、Provider 抽象或轻量代码仓库理解工具。
+
+## 6. 状态规范与当前快照
+
+| 状态 | 含义 |
+|---|---|
+| Planned | 已规划，尚未开发 |
+| In Progress | 正在实现 |
+| Implemented | 可运行，未充分验证 |
+| Verified | 有可重复测试或评估 |
+| Deferred | 有意推迟 |
+| Removed | 已移除并记录原因 |
+
+| 模块 | 状态 | 证据或说明 |
+|---|---|---|
+| 项目路线 | 当前已确认方向 | 不属于软件功能状态 |
+| FastAPI 基础路由 | Verified（API 隔离测试） | 19 项测试中的 API 测试；不等于真实数据库全链路 |
+| PostgreSQL 数据访问代码 | Implemented / 待真实集成验证 | Mock/隔离测试不等于真实 PostgreSQL |
+| Tool Base Protocol | Verified（单元测试） | Schema、调用与输出校验 |
+| Tool Registry | Verified（单元测试） | 注册、发现、异常与参数校验 |
+| Controlled SQL Analytics Tool | Verified（Mock 数据库单元测试） | 当前 `get_product_risk` |
+| Safe Text-to-SQL | Planned | 后续独立能力 |
+| 普通 RAG | Planned | 无已验证证据 |
+| Agent Loop / Harness | Planned | 不能因已有 Registry 便宣称完成 |
+| Tracing / Evaluation | Planned | 无已验证证据 |
+| Agentic RAG | Deferred | 等阶段 3–4 |
+| Redis / Codebase Tool | Deferred | 等主链路稳定 |
+
+状态证据命令（2026-07-28）：
+
+```bash
+conda run -n ecommerce-agent python -m pytest -q -p no:cacheprovider
+```
+
+结果：`19 passed, 1 warning`。警告来自 FastAPI/Starlette TestClient 弃用提示。
+
+## 7. JD 能力—项目证据映射
+
+| 常见 JD 要求 | 项目证据 |
+|---|---|
+| Python 研发 | 类型标注、异步、异常处理、测试 |
+| FastAPI / 后端 | API、生命周期、统一错误 |
+| SQL / 数据库 | PostgreSQL、受控 SQL 工具、表设计、索引、事务 |
+| RAG | 文档处理、检索、引用、Recall@K |
+| Agent / Tool | Registry、Loop、多步骤任务 |
+| 工程落地 | 超时、重试、恢复、Docker |
+| AgentOps | Trace、延迟、成本、失败分析 |
+| Evaluation | 固定数据集与回归指标 |
+| 开发者服务 | 后期 Codebase Search / Run Tests |
+| 算法、OS、网络 | 项目外独立准备 |
+
+岗位级来源、职位 ID、URL、抓取日期、时长和出现频次统一维护在 `docs/JD_REQUIREMENTS_MATRIX.zh-CN.md`。本表只做能力到项目证据的映射，不单独证明“中大厂普遍要求”。
+
+## 8. 对外展示与真实性
+
+项目标题建议：
+
+> **可扩展企业级 AI Agent 平台原型｜跨境电商运营分析场景**
+
+只有实际验证后才能写实现了 Agent Runtime/Harness、Agentic RAG、混合检索、Redis、P95 或任务完成率。项目应诚实说明为自主 Portfolio Project，公开与合成数据必须标明。
+
+## 9. 变更记录
+
+### 2026-07-28
+
+- 明确 Harness / Runtime 为核心；
+- 明确 RAG 是工具、Agentic RAG 为后续能力；
+- 加入状态、教学式开发和阶段门槛；
+- 根据当前 Tool Registry 开发状态更新快照。
+- 根据 19 项测试更新验证边界；
+- 区分 Controlled SQL Analytics Tool 与 Safe Text-to-SQL；
+- 将 Tool Registry 画入 Harness，并区分在线数据采集与离线 Evaluation Harness。
