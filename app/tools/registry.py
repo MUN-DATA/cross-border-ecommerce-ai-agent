@@ -18,7 +18,7 @@ class ToolRegistry:
     """Register, discover, and invoke tools through one controlled entry point."""
 
     def __init__(self) -> None:
-        self._tools: dict[str, BaseTool[Any, Any]] = {}
+        self._tools: dict[str, BaseTool[Any, Any]] = {}  #此时Registry内部先创建一个空字典
 
     def register(self, tool: BaseTool[Any, Any]) -> None:
         """Register one tool while preventing ambiguous duplicate names."""
