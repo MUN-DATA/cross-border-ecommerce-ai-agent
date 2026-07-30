@@ -368,3 +368,101 @@ tests/integration/test_postgres_product_risk.py
 
 - 梳理商品风险工具的输入、输出、安全边界和面试表达；
 - 确认当前受控SQL工具阶段完成后，再进入普通RAG政策检索工具。
+
+## Day 7：普通RAG第一步——政策文档与Chunk
+
+### 本次增量目标
+
+先把政策知识整理成稳定、可校验、可引用的Chunk，为后续Embedding和Top-K检索
+提供输入。本步骤属于RAG的数据预处理，不代表普通RAG已经完整实现。
+
+### 已完成
+
+- 新增一份明确标注为合成数据的跨境电商售后政策示例；
+- 使用`PolicyDocument`和`PolicySection`校验文档、章节与来源字段；
+- 使用`PolicyChunk`定义未来检索器返回的最小证据单元；
+- 采用“一节一块”的最小分块策略；
+- 通过`document_id#section_id`生成稳定的`chunk_id`；
+- 拒绝空章节内容和同一文档内重复的章节ID；
+- 新增3项文档加载与分块测试。
+
+### 当前数据流
+
+```text
+合成政策JSON
+→ PolicyDocument输入校验
+→ 按政策章节分块
+→ PolicyChunk
+→ 后续Embedding与检索索引
+```
+
+### 验收结果
+
+新增测试：
+
+```text
+3 passed
+```
+
+默认全量测试：
+
+```text
+23 passed, 1 skipped, 1 warning
+```
+
+### 当前边界
+
+- 当前只完成政策语料加载和确定性分块；
+- 尚未生成Embedding；
+- 尚未建立向量索引或执行Top-K检索；
+- 尚未实现`search_policy` Tool；
+- 尚未调用LLM生成答案，因此不能宣称完整普通RAG已经实现；
+- 当前每个章节较短，所以采用“一节一块”；长文档需要增加长度上限和重叠策略。
+
+### 下一步
+
+- 接入一个真实Embedding实现，验证中文政策语义检索；
+- 将Embedding配置与索引初始化集中到独立组装位置；
+- 检索层稳定后再封装`search_policy` Tool。
+
+### 第二个增量：可替换Embedding接口与内存向量索引
+
+已完成：
+
+- 新增`EmbeddingProvider`协议，检索层不绑定具体模型或外部API；
+- 新增`InMemoryPolicyIndex`，在内存中保存Policy Chunk及其向量；
+- 使用余弦相似度比较查询向量与政策Chunk向量；
+- 支持`top_k`和`min_score`过滤；
+- 检索结果返回完整Policy Chunk及相似度分数；
+- 拒绝空查询、非法`top_k`、非法阈值、空向量、全零向量和维度不一致；
+- 使用确定性假Embedding测试相关结果、无有效匹配和非法参数。
+
+当前检索数据流：
+
+```text
+PolicyChunk
+→ EmbeddingProvider
+→ 内存向量索引
+
+用户query
+→ EmbeddingProvider
+→ 查询向量
+→ 与Chunk向量计算余弦相似度
+→ min_score过滤
+→ Top-K PolicySearchMatch
+```
+
+验证结果：
+
+```text
+新增向量检索测试：3 passed
+默认全量测试：26 passed, 1 skipped, 1 warning
+```
+
+验证边界：
+
+- 余弦相似度、排序、阈值和Top-K逻辑已在确定性假Embedding下验证；
+- 当前假Embedding只为隔离测试提供预设向量，不理解中文语义；
+- 尚未接入真实Embedding模型或服务；
+- 尚未验证真实政策问题的检索质量；
+- 当前不能报告Recall@K，也不能宣称普通RAG Tool已经完成。

@@ -1,0 +1,22 @@
+{
+  "document_id": "marketplace-after-sales-v1",
+  "title": "跨境电商平台售后政策示例",
+  "source": "synthetic-portfolio-policy",
+  "sections": [
+    {
+      "section_id": "quality-defect",
+      "heading": "商品质量问题",
+      "content": "买家收到存在破损、无法正常使用或与商品描述明显不符的商品时，可以在签收后七日内提交退款或退货退款申请，并提供照片、视频等问题凭证。"
+    },
+    {
+      "section_id": "logistics-delay",
+      "heading": "物流延迟",
+      "content": "订单超过承诺送达日期仍未妥投时，买家可以发起物流异常咨询。确认包裹丢失或无法继续派送后，可以申请退款。"
+    },
+    {
+      "section_id": "non-refundable",
+      "heading": "不支持无理由退货的情况",
+      "content": "已经使用且影响二次销售的商品、买家人为损坏的商品以及页面明确标注不支持无理由退货的定制商品，不适用无理由退货规则；质量问题除外。"
+    }
+  ]
+}
