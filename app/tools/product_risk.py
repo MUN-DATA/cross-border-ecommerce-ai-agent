@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -11,6 +11,8 @@ from app.tools.base import BaseTool
 
 class ProductRiskToolInput(BaseModel):
     """Validated arguments accepted by the product-risk tool."""
+
+    model_config = ConfigDict(extra="forbid")
 
     product_id: int = Field(gt=0)
 

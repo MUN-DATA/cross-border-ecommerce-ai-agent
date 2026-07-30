@@ -206,10 +206,10 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 |---|---|---|
 | 项目路线 | 当前已确认方向 | 不属于软件功能状态 |
 | FastAPI 基础路由 | Verified（API 隔离测试） | 19 项测试中的 API 测试；不等于真实数据库全链路 |
-| PostgreSQL 数据访问代码 | Implemented / 待真实集成验证 | Mock/隔离测试不等于真实 PostgreSQL |
+| PostgreSQL 数据访问代码 | Verified（真实 PostgreSQL 集成） | 商品风险受控只读查询；不代表全部查询或写入链路 |
 | Tool Base Protocol | Verified（单元测试） | Schema、调用与输出校验 |
 | Tool Registry | Verified（单元测试） | 注册、发现、异常与参数校验 |
-| Controlled SQL Analytics Tool | Verified（Mock 数据库单元测试） | 当前 `get_product_risk` |
+| Controlled SQL Analytics Tool | Verified（Mock 单元测试 + 真实 PostgreSQL 集成） | 当前 `get_product_risk`；覆盖成功与未找到 |
 | Safe Text-to-SQL | Planned | 后续独立能力 |
 | 普通 RAG | Planned | 无已验证证据 |
 | Agent Loop / Harness | Planned | 不能因已有 Registry 便宣称完成 |
@@ -217,13 +217,26 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 | Agentic RAG | Deferred | 等阶段 3–4 |
 | Redis / Codebase Tool | Deferred | 等主链路稳定 |
 
-状态证据命令（2026-07-28）：
+状态证据命令（2026-07-30）：
 
 ```bash
 conda run -n ecommerce-agent python -m pytest -q -p no:cacheprovider
 ```
 
-结果：`19 passed, 1 warning`。警告来自 FastAPI/Starlette TestClient 弃用提示。
+默认测试结果：`20 passed, 1 skipped, 1 warning`。集成测试默认跳过，警告来自
+FastAPI/Starlette TestClient弃用提示。
+
+真实PostgreSQL集成验证：
+
+```bash
+RUN_POSTGRES_INTEGRATION=1 \
+conda run -n ecommerce-agent \
+python -m pytest -q -p no:cacheprovider \
+tests/integration/test_postgres_product_risk.py
+```
+
+结果：`2 passed`。验证范围为Registry调用商品风险工具后的真实只读查询成功路径
+与商品未找到路径。
 
 ## 7. JD 能力—项目证据映射
 

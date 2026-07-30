@@ -88,3 +88,15 @@ def test_product_risk_tool_normalizes_database_error(monkeypatch) -> None:
 def test_product_risk_tool_rejects_invalid_input() -> None:
     with pytest.raises(ValidationError):
         ProductRiskToolInput(product_id=0)
+
+
+def test_product_risk_tool_rejects_unexpected_arguments() -> None:
+    tool = ProductRiskTool(Mock(spec=Engine))
+
+    with pytest.raises(ValidationError):
+        tool.invoke(
+            {
+                "product_id": 2,
+                "sql": "SELECT * FROM products",
+            }
+        )

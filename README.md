@@ -20,6 +20,7 @@ Text-to-SQL、RAG与数据诊断工具，生成带数据证据和文档引用的
 - [x] 单商品经营风险指标API（销量、评论、退款）
 - [x] 首个结构化受控SQL工具（商品风险查询）
 - [x] 最小Tool Registry（注册、发现和按名称调用）
+- [x] 商品风险工具真实PostgreSQL只读集成测试
 - [ ] 安全Text-to-SQL
 - [ ] RAG政策知识库
 - [ ] 可控Agent工作流
@@ -89,7 +90,25 @@ get_product_risk
 该工具使用Pydantic校验输入和输出，将数据库查询结果统一为
 `success`、`not_found`或`error`状态，可同时供FastAPI接口和后续Agent
 Runtime调用。它只执行预先定义的只读查询，不允许调用方提交任意SQL。
+输入模型拒绝未声明字段，因此额外的`sql`参数或拼写错误参数会在执行
+Repository之前直接校验失败。
 
 `ToolRegistry`负责集中注册工具、拒绝重复名称、输出工具的JSON Schema，
 并通过稳定名称调用工具。当前商品风险API已通过Registry调用
 `get_product_risk`，后续新增工具不需要在Agent核心逻辑中堆叠工具专用判断。
+
+普通单元与API隔离测试（默认不连接真实数据库）：
+
+```bash
+python -m pytest -q -p no:cacheprovider
+```
+
+显式运行商品风险工具的真实PostgreSQL只读集成测试：
+
+```bash
+RUN_POSTGRES_INTEGRATION=1 \
+python -m pytest -q -p no:cacheprovider \
+tests/integration/test_postgres_product_risk.py
+```
+
+集成测试依赖本地`.env`、正在运行的PostgreSQL以及已导入的项目种子数据。

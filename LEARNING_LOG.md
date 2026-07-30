@@ -303,3 +303,68 @@ FastAPI或未来Agent Runtime
 - 尚未加入工具调用超时、重试执行、Trace和权限等级；
 - Agent Runtime尚未实现，当前工具选择仍由程序固定指定；
 - 下一步应先增加第二个具有真实业务价值的工具，验证Registry的扩展能力。
+
+## Day 6：真实PostgreSQL集成验证
+
+### 今日主目标
+
+证明商品风险工具不仅能在Mock数据下通过，还能通过Tool Registry连接真实
+`agent_bi`数据库、执行受控只读SQL并返回结构化结果。
+
+### 已完成
+
+- 新增真实PostgreSQL集成测试目录与测试文件；
+- 通过`RUN_POSTGRES_INTEGRATION=1`显式开启真实数据库测试；
+- 验证Registry能够按名称调用`get_product_risk`；
+- 验证真实商品`product_id=2`返回`success`和`SKU-002`；
+- 验证不存在的商品返回`not_found`，且不会被误判为数据库故障；
+- 保持默认测试不依赖PostgreSQL运行，集成测试默认跳过。
+- 将商品风险工具输入配置为拒绝未声明字段；
+- 验证额外`sql`参数会在调用Repository之前被Pydantic拒绝。
+
+### 测试结果
+
+默认测试：
+
+```bash
+conda run -n ecommerce-agent \
+python -m pytest -q -p no:cacheprovider
+```
+
+结果：
+
+```text
+20 passed, 1 skipped, 1 warning
+```
+
+真实PostgreSQL集成测试：
+
+```bash
+RUN_POSTGRES_INTEGRATION=1 \
+conda run -n ecommerce-agent \
+python -m pytest -q -p no:cacheprovider \
+tests/integration/test_postgres_product_risk.py
+```
+
+结果：
+
+```text
+2 passed
+```
+
+### 核心理解
+
+- Mock测试会临时替换数据库访问函数，适合快速验证Tool自己的判断逻辑；
+- 集成测试不替换Repository，会真实经过Registry、Tool、Repository、
+  SQLAlchemy、psycopg和PostgreSQL；
+- 默认跳过集成测试，避免数据库未启动时破坏快速单元测试反馈；
+- 环境变量开关表示调用者明确知道本次测试需要外部数据库；
+- 受控SQL工具只接受声明过的`product_id`，不会接收调用方提供的任意SQL；
+- `extra="forbid"`能把拼错或多余的参数变成明确错误，而不是静默忽略；
+- 当前验证边界是商品风险受控SQL工具的真实只读数据库链路，
+  不等于FastAPI、Agent Loop或完整系统端到端验证。
+
+### 下一步
+
+- 梳理商品风险工具的输入、输出、安全边界和面试表达；
+- 确认当前受控SQL工具阶段完成后，再进入普通RAG政策检索工具。
