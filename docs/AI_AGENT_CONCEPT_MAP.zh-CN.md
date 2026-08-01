@@ -55,6 +55,14 @@ Context 是某次模型调用能看到的系统指令、问题、必要历史、
 
 把文本转成表示语义的数字向量，用于相似度检索，不负责生成答案。
 
+#### Embedding运行、适配与检索的职责边界
+
+```text
+FastEmbed：加载并运行Embedding模型，将文本转换成向量
+FastEmbedProvider：适配FastEmbed的输入输出，使其符合项目统一的Embedding接口
+PolicyIndex：保存和比较向量，根据相似度返回最相关的Policy Chunk
+```
+
 ### 向量检索、BM25、混合检索与 Reranker
 
 - 向量检索适合语义相近但措辞不同的问题；

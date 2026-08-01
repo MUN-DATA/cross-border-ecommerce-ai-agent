@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.retrieval.policy_documents import PolicyChunk
 
-
+# Protocol 可以理解为一个接口约定，任何对象只要有 embed(text) 方法，并且返回 list[float]，就可以作为 EmbeddingProvider 使用。
 class EmbeddingProvider(Protocol):
     """Convert text into a vector using one replaceable implementation."""
 
@@ -40,11 +40,11 @@ class InMemoryPolicyIndex:
                 chunk,
                 self._validated_vector(
                     embedding_provider.embed(
-                        f"{chunk.section}\n{chunk.content}"
+                        f"{chunk.section}\n{chunk.content}" #将chunk的section和content拼接起来
                     )
                 ),
             )
-            for chunk in chunks
+            for chunk in chunks #遍历所有chunk
         ]
 
         dimensions = {len(vector) for _, vector in self._entries}
@@ -91,7 +91,7 @@ class InMemoryPolicyIndex:
             match
             for match in matches
             if match.score >= min_score
-        ][:top_k]
+        ][:top_k]   #先过滤出符合条件的，再取前top_k个
 
     @staticmethod
     def _validated_vector(vector: list[float]) -> tuple[float, ...]:
@@ -101,6 +101,7 @@ class InMemoryPolicyIndex:
             raise ValueError("Embedding vector must not be all zeros.")
 
         return tuple(float(value) for value in vector)
+    # tuple元祖不容易修改，更适合保存已经生成好的索引向量
 
     @staticmethod
     def _cosine_similarity(
@@ -115,3 +116,4 @@ class InMemoryPolicyIndex:
         right_length = sqrt(sum(value * value for value in right))
         similarity = dot_product / (left_length * right_length)
         return max(-1.0, min(1.0, similarity))
+    # 余弦相似度：点积除以两个向量模长的乘积。

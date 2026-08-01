@@ -466,3 +466,80 @@ PolicyChunk
 - 尚未接入真实Embedding模型或服务；
 - 尚未验证真实政策问题的检索质量；
 - 当前不能报告Recall@K，也不能宣称普通RAG Tool已经完成。
+
+## Day 8：真实中文Embedding与语义检索
+
+### 本次增量目标
+
+将上一阶段的假Embedding替换为可本地运行的真实中文Embedding模型，验证不同
+措辞的用户问题能否把正确政策Chunk排在Top-1。
+
+### 已完成
+
+- 选择`BAAI/bge-small-zh-v1.5`作为第一版中文Embedding模型；
+- 使用FastEmbed和ONNX Runtime在本地执行模型推理；
+- 新增`FastEmbedProvider`，实现现有`EmbeddingProvider`协议；
+- 将模型输出的NumPy向量转换为项目统一使用的`list[float]`；
+- 拒绝空白Embedding输入；
+- 新增2项Provider隔离单元测试；
+- 新增显式开启的真实中文Embedding集成测试；
+- 使用真实模型验证商品质量、物流延迟和无理由退货限制三个查询。
+
+### 当前数据流
+
+```text
+Policy Chunk文本
+→ FastEmbedProvider
+→ bge-small-zh-v1.5
+→ 512维Chunk向量
+→ InMemoryPolicyIndex
+
+用户中文query
+→ 同一个Embedding模型
+→ 512维query向量
+→ 余弦相似度排序
+→ Top-1 Policy Chunk
+```
+
+### 验收结果
+
+默认隔离测试：
+
+```text
+28 passed, 2 skipped, 1 warning
+```
+
+真实中文Embedding集成测试：
+
+```bash
+RUN_EMBEDDING_INTEGRATION=1 \
+conda run -n ecommerce-agent \
+python -m pytest -q -p no:cacheprovider \
+tests/integration/test_policy_embedding_retrieval.py
+```
+
+结果：
+
+```text
+3 passed
+```
+
+三个固定问题分别将“商品质量问题”“物流延迟”和“不支持无理由退货的情况”
+排在Top-1。
+
+### 当前验证边界
+
+- Verified（真实本地Embedding集成）：当前3个合成政策Chunk和3个固定中文查询；
+- 当前证据只证明这三个查询的Top-1排序正确；
+- 尚未建立包含正例、难负例和无答案问题的正式检索评估集；
+- 尚未测量Recall@K或确定可靠的`min_score`；
+- 当前索引只保存在内存，程序重启后需要重新生成；
+- 尚未封装`search_policy` Tool，也未接入Tool Registry；
+- 尚未调用LLM生成带引用答案，因此普通RAG完整链路仍未完成。
+
+### 下一步
+
+- 定义`search_policy` Tool的输入、输出和错误状态；
+- 将真实Embedding Provider与政策索引放到独立组装位置；
+- 通过Tool Registry调用政策检索；
+- 测试成功、无有效证据、非法参数和Embedding故障。
