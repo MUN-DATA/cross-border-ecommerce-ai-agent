@@ -19,6 +19,8 @@ from app.retrieval.policy_documents import (  # noqa: E402
     load_policy_document,
 )
 from app.retrieval.vector_index import InMemoryPolicyIndex  # noqa: E402
+from app.tools.policy_search import PolicySearchTool  # noqa: E402
+from app.tools.registry import ToolRegistry  # noqa: E402
 
 
 POLICY_PATH = (
@@ -30,10 +32,13 @@ POLICY_PATH = (
 
 
 @pytest.fixture(scope="module")
-def real_policy_index() -> InMemoryPolicyIndex:
+def real_policy_registry() -> ToolRegistry:
     document = load_policy_document(POLICY_PATH)
     chunks = chunk_policy_document(document)
-    return InMemoryPolicyIndex(chunks, FastEmbedProvider())
+    index = InMemoryPolicyIndex(chunks, FastEmbedProvider())
+    registry = ToolRegistry()
+    registry.register(PolicySearchTool(index))
+    return registry
 
 
 @pytest.mark.parametrize(
@@ -45,11 +50,18 @@ def real_policy_index() -> InMemoryPolicyIndex:
     ],
 )
 def test_real_chinese_embedding_returns_expected_policy_section(
-    real_policy_index: InMemoryPolicyIndex,
+    real_policy_registry: ToolRegistry,
     query: str,
     expected_section: str,
 ) -> None:
-    matches = real_policy_index.search(query, top_k=1)
+    result = real_policy_registry.invoke(
+        "search_policy",
+        {
+            "query": query,
+            "top_k": 1,
+        },
+    )
 
-    assert len(matches) == 1
-    assert matches[0].chunk.section == expected_section
+    assert result.status == "success"
+    assert len(result.matches) == 1
+    assert result.matches[0].section == expected_section

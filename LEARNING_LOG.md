@@ -543,3 +543,69 @@ tests/integration/test_policy_embedding_retrieval.py
 - 将真实Embedding Provider与政策索引放到独立组装位置；
 - 通过Tool Registry调用政策检索；
 - 测试成功、无有效证据、非法参数和Embedding故障。
+
+## Day 9：最小`search_policy` Tool
+
+### 本次增量目标
+
+将已验证的政策向量检索封装成符合现有`BaseTool`协议的结构化工具，
+使未来FastAPI和Agent Runtime都能通过稳定工具名称获取带引用的政策证据。
+
+### 已完成
+
+- 新增`PolicySearchToolInput`，校验和清理`query`，并限制`top_k`为1至10；
+- 拒绝空白查询、非法`top_k`和未声明字段；
+- 新增`PolicyEvidence`，保留Chunk正文、文档、章节、来源和相似度；
+- 新增`PolicySearchToolResult`，区分`success`、`no_results`和`error`；
+- 无证据属于不可重试业务结果；
+- 检索层故障归一为`retrieval_unavailable`并标记可重试；
+- 新增5项Tool隔离单元测试；
+- 真实Embedding集成测试改为通过`ToolRegistry.invoke()`调用`search_policy`。
+
+### 当前调用链
+
+```text
+ToolRegistry.invoke("search_policy", arguments)
+→ PolicySearchToolInput校验
+→ PolicySearchTool
+→ PolicySearchBackend / InMemoryPolicyIndex
+→ FastEmbedProvider
+→ BGE中文模型
+→ PolicySearchMatch
+→ PolicySearchToolResult
+```
+
+### 验收结果
+
+默认隔离测试：
+
+```text
+33 passed, 2 skipped, 1 warning
+```
+
+`search_policy` Tool单元测试：
+
+```text
+5 passed
+```
+
+真实Registry到BGE政策检索链路：
+
+```text
+3 passed
+```
+
+### 当前验证边界
+
+- Verified（单元测试）：Tool输入校验、成功、无结果、检索故障和引用映射；
+- Verified（真实本地Embedding集成）：Registry到Tool、索引和BGE模型的3个固定查询；
+- 当前Tool尚未在FastAPI应用启动时正式组装和注册；
+- 尚未建立可靠的无答案阈值，`no_results`状态只在可控隔离测试中验证；
+- 尚未完成LLM基于证据的带引用回答；
+- 尚未实现Agent Loop，不是Agentic RAG。
+
+### 下一步
+
+- 增加独立的应用组装函数，加载政策、Embedding Provider和索引；
+- 考虑模型加载时机，避免测试导入FastAPI时重复初始化模型；
+- 在组装边界清晰后将`search_policy`注册到应用Registry。
