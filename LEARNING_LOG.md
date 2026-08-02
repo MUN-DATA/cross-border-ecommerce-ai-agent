@@ -609,3 +609,167 @@ ToolRegistry.invoke("search_policy", arguments)
 - 增加独立的应用组装函数，加载政策、Embedding Provider和索引；
 - 考虑模型加载时机，避免测试导入FastAPI时重复初始化模型；
 - 在组装边界清晰后将`search_policy`注册到应用Registry。
+
+## Day 10：应用注册与延迟初始化政策索引
+
+### 本次增量目标
+
+将`search_policy`正式注册到FastAPI应用使用的`ToolRegistry`，同时避免仅导入
+应用或查看工具Schema时就加载BGE模型。
+
+### 已完成
+
+- 新增`LazyPolicySearchBackend`；
+- 应用导入时只创建延迟后端，不加载Embedding模型；
+- 第一次搜索时加载政策、生成Chunk、创建Provider和内存索引；
+- 后续搜索复用同一个缓存索引；
+- 使用`Lock`防止并发首次请求重复初始化模型；
+- FastAPI应用Registry现在同时注册`get_product_risk`和`search_policy`；
+- `/tools`隔离测试验证两个工具的Schema；
+- 真实Embedding测试直接调用`app.main.tool_registry`，验证应用实际注册链路。
+
+### 当前调用链
+
+```text
+FastAPI导入
+→ 注册search_policy的名称和Schema
+→ 不加载BGE
+
+首次ToolRegistry.invoke("search_policy", ...)
+→ PolicySearchTool
+→ LazyPolicySearchBackend
+→ 加载政策与BGE
+→ 创建并缓存InMemoryPolicyIndex
+→ 执行检索
+
+后续调用
+→ 复用已缓存索引
+```
+
+### 验收结果
+
+```text
+延迟初始化、API和Tool相关测试：17 passed
+默认全量测试：34 passed, 2 skipped, 1 warning
+应用Registry到真实BGE检索：3 passed
+```
+
+### 当前边界
+
+- `search_policy`已在应用Registry正式注册；
+- 默认测试不会加载真实模型；
+- 首次真实搜索存在模型冷启动延迟；
+- 索引仍只存在当前Python进程内；
+- 尚未评估无答案阈值和Recall@K；
+- 尚未生成LLM带引用回答，普通RAG仍为In Progress。
+
+## Day 11：政策检索评估基线与候选阈值
+
+### 本次增量目标
+
+使用固定问题集测量正确Policy Chunk是否进入Top-K，并比较可回答与无答案
+问题的Top-1分数分布，不再凭感觉设置`min_score`。
+
+### 已完成
+
+- 新增9题固定政策检索评估集：6个可回答问题、3个无答案问题；
+- 每个可回答问题明确标注预期`chunk_id`；
+- 新增可重复的政策检索评估函数；
+- 计算Recall@K、可回答最低Top-1分数、无答案最高Top-1分数和分数间隔；
+- 新增可独立运行的评估脚本；
+- 根据当前数据选择`0.64`作为第一版候选阈值；
+- 真实验证可回答查询返回`success`，无答案查询返回`no_results`。
+
+### 实测指标
+
+```text
+评估题数：9
+可回答：6
+无答案：3
+Recall@1：1.0（6/6）
+可回答最低Top-1：0.6722
+无答案最高Top-1：0.6117
+分数间隔：0.0605
+第一版候选阈值：0.64
+```
+
+### 验证命令
+
+```bash
+conda run -n ecommerce-agent \
+python -m scripts.evaluate_policy_retrieval
+```
+
+### 当前边界
+
+- 评估集很小，而且政策与问题都是合成数据；
+- Recall@1为1.0只能说明当前6个可回答问题全部命中；
+- `0.64`不是BGE的通用阈值，政策、模型或评估集变化后必须重新校准；
+- 当前只是RAG专项检索评估，不等于完整Agent Evaluation Harness；
+- 尚未评估最终答案的引用准确性和有依据性。
+
+### 下一步
+
+- 定义普通RAG回答输入、证据Context和引用输出；
+- 增加可替换的文本生成Provider；
+- 实现“检索一次→基于证据回答→返回引用”的普通RAG链路。
+
+## Day 12：固定RAG回答、引用校验与OpenAI Provider
+
+### 本次增量目标
+
+在已验证的`search_policy`之上增加一条固定的普通RAG回答链路，只允许模型
+根据检索证据回答，并验证引用ID确实来自本次检索结果。
+
+### 已完成
+
+- 新增`TextGenerationProvider`协议；
+- 新增`PolicyRAGService`，固定执行一次检索和一次生成；
+- 无检索证据时返回`no_evidence`，不调用生成模型；
+- 将检索证据组装为只包含Chunk正文、文档和章节的受控Context；
+- 要求答案使用方括号引用精确`chunk_id`；
+- 拒绝未在本次检索证据中的伪造引用；
+- 新增`OpenAIResponsesProvider`，使用Responses API并延迟创建客户端；
+- 新增`POST /policies/answer`；
+- 生成或检索技术故障返回结构化错误，API状态为503；
+- 新增显式开启的真实OpenAI集成测试入口。
+
+### 当前数据流
+
+```text
+POST /policies/answer
+→ PolicyRAGRequest
+→ ToolRegistry.invoke("search_policy")
+→ PolicyEvidence
+→ 受控证据Context
+→ OpenAIResponsesProvider
+→ 答案文本
+→ 引用chunk_id校验
+→ PolicyRAGResult(answer + citations)
+```
+
+### 验收结果
+
+```text
+Provider、RAG服务和API相关隔离测试：19 passed
+默认全量测试：43 passed, 4 skipped, 1 warning
+真实OpenAI固定政策RAG集成：1 passed
+依赖检查：无冲突
+```
+
+### 当前验证边界
+
+- Verified（隔离测试）：检索后生成、无证据跳过生成、生成故障和引用校验；
+- Verified（API隔离测试）：成功响应和生成故障503；
+- Verified（真实OpenAI集成）：一条固定商品破损问题完成检索、生成和引用校验；
+- 尚未完成大规模生成质量评估或真实HTTP端到端验证；
+- 当前仍是固定Workflow，不是Agent Loop或Agentic RAG。
+
+### 真实集成验证命令
+
+```bash
+RUN_OPENAI_INTEGRATION=1 \
+conda run -n ecommerce-agent \
+python -m pytest -q -p no:cacheprovider \
+tests/integration/test_openai_policy_rag.py
+```

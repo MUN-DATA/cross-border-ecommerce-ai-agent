@@ -1,14 +1,22 @@
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Path, status
+from fastapi import FastAPI, HTTPException, Path, Response, status
 from pydantic import BaseModel, Field
 
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import check_database_connection, engine
+from app.generation.openai_provider import OpenAIResponsesProvider
+from app.rag.policy_answering import (
+    PolicyRAGRequest,
+    PolicyRAGResult,
+    PolicyRAGService,
+)
 from app.repositories.products import fetch_active_products
+from app.retrieval.policy_backend import LazyPolicySearchBackend
 from app.tools.base import ToolDefinition
+from app.tools.policy_search import PolicySearchTool
 from app.tools.product_risk import ProductRiskTool, ProductRiskToolResult
 from app.tools.registry import ToolRegistry
 
@@ -20,8 +28,14 @@ app = FastAPI(
 )
 
 product_risk_tool = ProductRiskTool(engine)
+policy_search_tool = PolicySearchTool(LazyPolicySearchBackend())
 tool_registry = ToolRegistry()
 tool_registry.register(product_risk_tool)
+tool_registry.register(policy_search_tool)
+policy_rag_service = PolicyRAGService(
+    tool_registry,
+    OpenAIResponsesProvider(),
+)
 
 
 class ReviewRequest(BaseModel):
@@ -123,6 +137,22 @@ def list_tools() -> list[ToolDefinition]:
     """Return registered tool definitions for discovery and inspection."""
 
     return tool_registry.list_definitions()
+
+
+@app.post(
+    "/policies/answer",
+    response_model=PolicyRAGResult,
+)
+def answer_policy_question(
+    request: PolicyRAGRequest,
+    response: Response,
+) -> PolicyRAGResult:
+    """Retrieve policy evidence and generate one cited answer."""
+
+    result = policy_rag_service.answer(request)
+    if result.status == "error":
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return result
 
 
 @app.get(

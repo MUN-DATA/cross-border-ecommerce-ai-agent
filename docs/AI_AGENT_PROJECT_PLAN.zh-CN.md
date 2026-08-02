@@ -89,7 +89,7 @@ Client / Streamlit / API Consumer
 当前与下一批工具：
 
 1. `get_product_risk`：当前已实现的受控只读 SQL 分析工具；
-2. `search_policy`：下一阶段的普通 RAG 政策检索工具；
+2. `search_policy`：当前已实现并注册的普通 RAG 政策检索工具；
 3. `safe_text_to_sql`：后续独立能力，不属于当前受控 SQL 工具。
 
 当前 `ToolRegistry.invoke()` 通过工具的 `invoke()` 完成发现和统一调用。后续 Harness 阶段若增加独立 `ToolExecutor`，它负责跨工具的超时、重试、错误包装和 Trace；不得再创建与现有 `BaseTool.run()/invoke()` 重复的第二套工具协议。
@@ -211,7 +211,7 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 | Tool Registry | Verified（单元测试） | 注册、发现、异常与参数校验 |
 | Controlled SQL Analytics Tool | Verified（Mock 单元测试 + 真实 PostgreSQL 集成） | 当前 `get_product_risk`；覆盖成功与未找到 |
 | Safe Text-to-SQL | Planned | 后续独立能力 |
-| 普通 RAG | Planned | 无已验证证据 |
+| 普通 RAG | Verified（检索评估 + 隔离测试 + 真实 OpenAI 集成） | 9题检索Recall@1为1.0；一条固定政策问题通过真实生成与引用校验；不等于大规模生成质量或HTTP端到端验证 |
 | Agent Loop / Harness | Planned | 不能因已有 Registry 便宣称完成 |
 | Tracing / Evaluation | Planned | 无已验证证据 |
 | Agentic RAG | Deferred | 等阶段 3–4 |

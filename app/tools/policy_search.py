@@ -5,6 +5,10 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from app.retrieval.vector_index import PolicySearchMatch
 from app.tools.base import BaseTool
 
+
+DEFAULT_POLICY_MIN_SCORE = 0.64
+
+
 # 跟InMemoryPolicyIndex协议一致，检索对象只要符合这个格式的search（）方法，就可以传入PolicySearchTool
 class PolicySearchBackend(Protocol):
     """Search interface required by the policy tool."""
@@ -74,7 +78,7 @@ class PolicySearchTool(
     def __init__(
         self,
         search_backend: PolicySearchBackend,
-        min_score: float = 0.0,
+        min_score: float = DEFAULT_POLICY_MIN_SCORE,
     ) -> None:
         if not -1.0 <= min_score <= 1.0:
             raise ValueError("min_score must be between -1 and 1.")

@@ -21,8 +21,11 @@ Text-to-SQL、RAG与数据诊断工具，生成带数据证据和文档引用的
 - [x] 首个结构化受控SQL工具（商品风险查询）
 - [x] 最小Tool Registry（注册、发现和按名称调用）
 - [x] 商品风险工具真实PostgreSQL只读集成测试
+- [x] 政策Chunk、真实中文Embedding与`search_policy`检索工具
+- [x] 固定政策检索评估集与Recall@1基线
+- [x] 固定RAG回答服务、引用校验与API隔离测试
+- [x] 真实OpenAI带引用回答集成验证
 - [ ] 安全Text-to-SQL
-- [ ] RAG政策知识库
 - [ ] 可控Agent工作流
 - [ ] 评估与可观测性
 - [ ] Docker与更完整的自动化测试
@@ -79,12 +82,14 @@ http://127.0.0.1:8000/docs
 GET /products
 GET /products/{product_id}/risk
 GET /tools
+POST /policies/answer
 ```
 
-当前首个可复用工具：
+当前可复用工具：
 
 ```text
 get_product_risk
+search_policy
 ```
 
 该工具使用Pydantic校验输入和输出，将数据库查询结果统一为
@@ -96,6 +101,16 @@ Repository之前直接校验失败。
 `ToolRegistry`负责集中注册工具、拒绝重复名称、输出工具的JSON Schema，
 并通过稳定名称调用工具。当前商品风险API已通过Registry调用
 `get_product_risk`，后续新增工具不需要在Agent核心逻辑中堆叠工具专用判断。
+
+`search_policy`使用本地BGE中文Embedding和内存向量索引返回带来源的
+政策Chunk。应用导入时只注册工具Schema，第一次真正搜索时才加载
+模型并建立索引。当前9题固定合成评估集实测Recall@1为1.0，使用仅适用于
+当前数据的0.64候选阈值；政策扩展后必须重新评估。
+
+`POST /policies/answer`执行一次政策检索和一次文本生成，无证据时不调用LLM，
+并拒绝模型生成的未检索`chunk_id`。当前固定Workflow、Provider和API已通过隔离测试；
+一条固定政策问题已通过真实OpenAI Responses API集成验证。该边界不等于大规模
+生成质量评估或真实HTTP端到端验证。
 
 普通单元与API隔离测试（默认不连接真实数据库）：
 

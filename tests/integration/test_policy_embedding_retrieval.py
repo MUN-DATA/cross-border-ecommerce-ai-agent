@@ -1,7 +1,6 @@
 """Real local-model integration tests for Chinese policy retrieval."""
 
 import os
-from pathlib import Path
 
 import pytest
 
@@ -13,32 +12,7 @@ if os.getenv("RUN_EMBEDDING_INTEGRATION") != "1":
     )
 
 
-from app.retrieval.embeddings import FastEmbedProvider  # noqa: E402
-from app.retrieval.policy_documents import (  # noqa: E402
-    chunk_policy_document,
-    load_policy_document,
-)
-from app.retrieval.vector_index import InMemoryPolicyIndex  # noqa: E402
-from app.tools.policy_search import PolicySearchTool  # noqa: E402
-from app.tools.registry import ToolRegistry  # noqa: E402
-
-
-POLICY_PATH = (
-    Path(__file__).parents[2]
-    / "data"
-    / "policies"
-    / "marketplace_after_sales_policy.json"
-)
-
-
-@pytest.fixture(scope="module")
-def real_policy_registry() -> ToolRegistry:
-    document = load_policy_document(POLICY_PATH)
-    chunks = chunk_policy_document(document)
-    index = InMemoryPolicyIndex(chunks, FastEmbedProvider())
-    registry = ToolRegistry()
-    registry.register(PolicySearchTool(index))
-    return registry
+from app.main import tool_registry  # noqa: E402
 
 
 @pytest.mark.parametrize(
@@ -50,11 +24,10 @@ def real_policy_registry() -> ToolRegistry:
     ],
 )
 def test_real_chinese_embedding_returns_expected_policy_section(
-    real_policy_registry: ToolRegistry,
     query: str,
     expected_section: str,
 ) -> None:
-    result = real_policy_registry.invoke(
+    result = tool_registry.invoke(
         "search_policy",
         {
             "query": query,
@@ -65,3 +38,17 @@ def test_real_chinese_embedding_returns_expected_policy_section(
     assert result.status == "success"
     assert len(result.matches) == 1
     assert result.matches[0].section == expected_section
+
+
+def test_real_chinese_embedding_returns_no_results_without_evidence() -> None:
+    result = tool_registry.invoke(
+        "search_policy",
+        {
+            "query": "卖家应该如何修改商品标题？",
+            "top_k": 1,
+        },
+    )
+
+    assert result.status == "no_results"
+    assert result.matches == []
+    assert result.error_code == "policy_evidence_not_found"

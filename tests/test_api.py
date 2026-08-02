@@ -15,6 +15,10 @@ from app.tools.product_risk import (  # noqa: E402
     ProductRiskMetrics,
     ProductRiskToolResult,
 )
+from app.rag.policy_answering import (  # noqa: E402
+    PolicyCitation,
+    PolicyRAGResult,
+)
 
 
 client = TestClient(main_module.app)
@@ -64,11 +68,74 @@ def test_list_tools_returns_registered_tool_definition() -> None:
 
     assert response.status_code == 200
     definitions = response.json()
-    assert len(definitions) == 1
-    assert definitions[0]["name"] == "get_product_risk"
-    assert definitions[0]["input_schema"]["properties"]["product_id"][
+    assert len(definitions) == 2
+    definitions_by_name = {
+        definition["name"]: definition
+        for definition in definitions
+    }
+    assert set(definitions_by_name) == {
+        "get_product_risk",
+        "search_policy",
+    }
+    assert definitions_by_name["get_product_risk"]["input_schema"][
+        "properties"
+    ]["product_id"][
         "exclusiveMinimum"
     ] == 0
+    assert definitions_by_name["search_policy"]["input_schema"][
+        "properties"
+    ]["top_k"]["maximum"] == 10
+
+
+def test_policy_answer_endpoint_returns_cited_answer(monkeypatch) -> None:
+    monkeypatch.setattr(
+        main_module.policy_rag_service,
+        "answer",
+        lambda _request: PolicyRAGResult(
+            status="success",
+            answer="商品破损可以申请退款。[policy#quality]",
+            citations=[
+                PolicyCitation(
+                    chunk_id="policy#quality",
+                    title="售后政策",
+                    section="商品质量问题",
+                    source="test-policy",
+                )
+            ],
+        ),
+    )
+
+    response = client.post(
+        "/policies/answer",
+        json={"query": "商品破损了怎么办？", "top_k": 1},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "success"
+    assert response.json()["citations"][0]["chunk_id"] == "policy#quality"
+
+
+def test_policy_answer_endpoint_returns_503_on_generation_error(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(
+        main_module.policy_rag_service,
+        "answer",
+        lambda _request: PolicyRAGResult(
+            status="error",
+            error_code="generation_unavailable",
+            message="Unable to generate a policy answer.",
+            retryable=True,
+        ),
+    )
+
+    response = client.post(
+        "/policies/answer",
+        json={"query": "商品破损了怎么办？"},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["error_code"] == "generation_unavailable"
 
 
 def test_list_products_returns_structured_products(monkeypatch) -> None:

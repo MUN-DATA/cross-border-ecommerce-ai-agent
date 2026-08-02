@@ -1,0 +1,56 @@
+[
+  {
+    "case_id": "quality-application",
+    "query": "收到的商品无法开机，可以申请退款吗？",
+    "answerable": true,
+    "expected_chunk_ids": ["marketplace-after-sales-v1#quality-defect"]
+  },
+  {
+    "case_id": "quality-evidence",
+    "query": "收货后发现产品破损，申请售后需要提供什么材料？",
+    "answerable": true,
+    "expected_chunk_ids": ["marketplace-after-sales-v1#quality-defect"]
+  },
+  {
+    "case_id": "logistics-overdue",
+    "query": "已经超过承诺送达日期，包裹还没有收到怎么办？",
+    "answerable": true,
+    "expected_chunk_ids": ["marketplace-after-sales-v1#logistics-delay"]
+  },
+  {
+    "case_id": "logistics-lost",
+    "query": "快递确认丢件后能否申请退款？",
+    "answerable": true,
+    "expected_chunk_ids": ["marketplace-after-sales-v1#logistics-delay"]
+  },
+  {
+    "case_id": "return-customized",
+    "query": "定制商品可以七天无理由退货吗？",
+    "answerable": true,
+    "expected_chunk_ids": ["marketplace-after-sales-v1#non-refundable"]
+  },
+  {
+    "case_id": "return-used",
+    "query": "商品已经使用并影响二次销售，还能无理由退货吗？",
+    "answerable": true,
+    "expected_chunk_ids": ["marketplace-after-sales-v1#non-refundable"]
+  },
+  {
+    "case_id": "unanswerable-commission",
+    "query": "平台向卖家收取的佣金比例是多少？",
+    "answerable": false,
+    "expected_chunk_ids": []
+  },
+  {
+    "case_id": "unanswerable-withdrawal",
+    "query": "卖家提现后多少天能够到账？",
+    "answerable": false,
+    "expected_chunk_ids": []
+  },
+  {
+    "case_id": "unanswerable-title",
+    "query": "卖家应该如何修改商品标题？",
+    "answerable": false,
+    "expected_chunk_ids": []
+  }
+]
