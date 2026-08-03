@@ -25,6 +25,7 @@ Text-to-SQL、RAG与数据诊断工具，生成带数据证据和文档引用的
 - [x] 固定政策检索评估集与Recall@1基线
 - [x] 固定RAG回答服务、引用校验与API隔离测试
 - [x] 真实OpenAI带引用回答集成验证
+- [x] Agent决策/State契约与最小循环单元测试
 - [ ] 安全Text-to-SQL
 - [ ] 可控Agent工作流
 - [ ] 评估与可观测性

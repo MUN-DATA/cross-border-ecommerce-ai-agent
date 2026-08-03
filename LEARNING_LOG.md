@@ -773,3 +773,86 @@ conda run -n ecommerce-agent \
 python -m pytest -q -p no:cacheprovider \
 tests/integration/test_openai_policy_rag.py
 ```
+
+## Day 13：Agent决策与内存Run State契约
+
+### 本次增量目标
+
+在实现真正Agent Loop前，先固定用户请求、两种下一步决策、Tool
+Observation和运行状态的结构，防止Runtime依赖不受控的自由文本。
+
+### 已完成
+
+- 新增`AgentRequest`，校验启动一次Agent Run的用户问题；
+- 新增`AgentToolCall`，表示工具名和结构化参数；
+- 新增`AgentFinalAnswer`，表示结束循环的最终回答；
+- 新增`AgentObservation`，保存一次Tool执行后供下一轮规划使用的结果；
+- 新增`AgentRunState`与`AgentRunStatus`，表示单次运行的当前快照；
+- 新增`AgentDecisionProvider`协议，使未来的真实模型和测试假实现共用同一决策接口。
+
+### 当前数据流
+
+```text
+AgentRequest
+→ AgentRunState(RECEIVED)
+→ 未来AgentDecisionProvider.decide(...)
+→ AgentToolCall / AgentFinalAnswer
+```
+
+### 验收结果
+
+```text
+Agent契约目标测试：5 passed
+默认全量测试：48 passed, 4 skipped, 1 warning
+```
+
+### 当前边界
+
+- Verified（单元测试）：Agent请求、工具决策、最终回答和默认Run State契约；
+- Agent Loop / Harness仍为In Progress；
+- 尚未实现循环、Tool Executor、最大步数、重复调用检测或真实LLM决策；
+- 当前State仅在内存中，尚未持久化到PostgreSQL。
+
+## Day 14：最小Agent Runtime循环
+
+### 本次增量目标
+
+将“Provider只负责决策、Registry只负责路由与执行、Runtime负责循环调度”
+变成可运行的最小代码。
+
+### 已完成
+
+- 新增`AgentRuntime`，创建并维护单次`AgentRunState`；
+- 每轮调用`AgentDecisionProvider.decide(state, tools)`；
+- `AgentToolCall`通过`ToolRegistry.invoke()`执行；
+- Tool Result被转换为`AgentObservation`并追加到State；
+- `AgentFinalAnswer`将运行标记为`COMPLETED`并结束循环；
+- 超过`max_steps`时返回`max_steps_exceeded`；
+- 未知Tool或参数/执行故障统一转换为`tool_execution_failed`。
+
+### 当前数据流
+
+```text
+AgentRuntime
+→ provider.decide(state, tools)
+→ AgentToolCall
+→ registry.invoke(...)
+→ AgentObservation
+→ 更新state并再次decide
+→ AgentFinalAnswer / FAILED
+```
+
+### 验收结果
+
+```text
+Agent契约与Runtime目标测试：8 passed
+默认全量测试：51 passed, 4 skipped, 1 warning
+```
+
+### 当前边界
+
+- Verified（单元测试）：脚本Provider + 假Tool的单Tool循环、Observation回传和最终回答；
+- Verified（单元测试）：最大步数终止与未知Tool失败归一化；
+- 尚未使用真实OpenAI Tool Calling作出Agent决策；
+- 尚未验证真实SQL + RAG联合路径；
+- 尚未增加Tool Executor、超时、重试、重复调用检测或Trace。

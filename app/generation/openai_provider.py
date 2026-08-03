@@ -6,7 +6,7 @@ from openai import OpenAI, OpenAIError
 
 DEFAULT_GENERATION_MODEL = "gpt-5.6-luna"
 
-
+# 把OpenAI接入统一接口
 class OpenAIResponsesProvider:
     """Adapt the OpenAI Responses API to the project generation protocol."""
 
@@ -19,6 +19,7 @@ class OpenAIResponsesProvider:
             "OPENAI_GENERATION_MODEL",
             DEFAULT_GENERATION_MODEL,
         )
+        # 延迟创建Client，作用类似于LazyPolicySearchBackend
         self._client = client
         self._client_lock = Lock()
 

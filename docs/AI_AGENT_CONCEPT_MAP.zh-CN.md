@@ -79,6 +79,25 @@ PolicySearchTool：将政策检索封装成可发现、可校验的结构化工�
 
 由 Agent 动态决定是否检索、检索什么、是否改写查询、证据是否足够以及是否再次检索。它是 Harness 中的一项进阶能力，不是项目整体；Agent 只调用一次 RAG Tool 仍不等于完整 Agentic RAG。
 
+AgentRequest：
+启动一次Agent Run的用户问题。
+
+AgentToolCall：
+Agent决定调用哪个Tool以及传什么参数。
+
+AgentFinalAnswer：
+Agent决定停止循环并返回最终答案。
+
+AgentObservation：
+Harness执行Tool后保存的结构化观察结果。
+
+AgentRunState：
+记录一次Agent Run当前进行到哪里。
+
+AgentDecisionProvider：
+根据State和可用Tools提供下一步决策的统一接口。
+
+
 ## 4. Tool、Workflow 与 Agent
 
 ### Tool
@@ -124,7 +143,51 @@ Agent 根据任务动态选择下一步。Agent Loop 是：
 判断下一步 → 调用工具 → 获取 Observation → 再判断 → 完成或继续
 ```
 
-必须限制最大步骤、超时、成本与重复调用。
+当前最小决策契约只允许两种下一步：`AgentToolCall`请求调用
+一个已注册工具，或`AgentFinalAnswer`结束运行并返回回答。
+
+以下是当前Agent Loop MVP的目标数据流，以“先查询商品风险，再检索政策”
+的SQL + RAG联合任务为例。当前最小Runtime已使用脚本决策Provider和假Tool
+验证“决策 → 执行 → Observation → 再决策 → 完成”循环；真实模型和SQL + RAG
+联合路径尚未集成。实际运行时，Tool的选择和顺序应由Agent动态决定，
+不固定为SQL → RAG。
+
+#### 本项目Agent Loop目标数据流（SQL + RAG联合任务示例）
+
+```text
+[用户输入Prompt]
+       │
+       ▼
+[创建初始状态：state=RECEIVED, step=0]
+       │
+┌──────┴───────────────────────────────────────────┐
+│ 进入Agent决策循环（Agent Loop）                 │
+│                                                │
+│ provider.decide(state, tools)                  │
+│ └─→ AgentToolCall("get_product_risk")          │
+│                                                │
+│ registry.invoke(...)执行SQL Tool                │
+│ ├─→ AgentObservation(step=1)                   │
+│ └─→ 追加到state.observations                   │
+│                                                │
+│ provider.decide(state, tools)                  │
+│ ├─→ 读取step=1的Observation                   │
+│ └─→ AgentToolCall("search_policy")             │
+│                                                │
+│ registry.invoke(...)执行RAG Tool                │
+│ ├─→ AgentObservation(step=2)                   │
+│ └─→ 追加到state.observations                   │
+│                                                │
+│ provider.decide(state, tools)                  │
+│ ├─→ 读取step=1和step=2的Observation          │
+│ └─→ AgentFinalAnswer(...)                      │
+└──────┬───────────────────────────────────────────┘
+       │
+       ▼
+[设置status=COMPLETED，输出最终结果]
+```
+
+当前最小Runtime已限制最大决策步数；超时、成本和重复调用限制尚未实现。
 
 ## 5. Runtime、Harness、State 与 Memory
 

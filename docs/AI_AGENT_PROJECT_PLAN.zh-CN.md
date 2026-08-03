@@ -212,7 +212,7 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 | Controlled SQL Analytics Tool | Verified（Mock 单元测试 + 真实 PostgreSQL 集成） | 当前 `get_product_risk`；覆盖成功与未找到 |
 | Safe Text-to-SQL | Planned | 后续独立能力 |
 | 普通 RAG | Verified（检索评估 + 隔离测试 + 真实 OpenAI 集成） | 9题检索Recall@1为1.0；一条固定政策问题通过真实生成与引用校验；不等于大规模生成质量或HTTP端到端验证 |
-| Agent Loop / Harness | Planned | 不能因已有 Registry 便宣称完成 |
+| Agent Loop / Harness | In Progress | 契约与最小Runtime循环已通过脚本Provider + 假Tool单元测试；已有最大决策步数，Tool Executor、真实模型决策、超时重试和Trace尚未实现 |
 | Tracing / Evaluation | Planned | 无已验证证据 |
 | Agentic RAG | Deferred | 等阶段 3–4 |
 | Redis / Codebase Tool | Deferred | 等主链路稳定 |

@@ -76,6 +76,7 @@ class PolicyRAGService:
     def answer(self, request: PolicyRAGRequest) -> PolicyRAGResult:
         """Run the fixed policy retrieval-and-answer workflow."""
 
+        # model_validate()再次确认Registry返回的结果符不符合PolicySearchToolResult格式
         search_result = PolicySearchToolResult.model_validate(
             self._tool_registry.invoke(
                 "search_policy",
@@ -135,6 +136,7 @@ class PolicyRAGService:
             citations=citations,
         )
 
+    # 解决幻视问题，是RAG 中的 Grounding，让模型的回答受检索证据约束。
     @staticmethod
     def _build_user_prompt(
         query: str,
@@ -151,6 +153,7 @@ class PolicyRAGService:
         )
         return f"Question:\n{query}\n\nPolicy evidence:\n{evidence_text}"
 
+    # 引用校验
     @staticmethod
     def _validated_citations(
         answer: str,
