@@ -75,6 +75,10 @@ PolicySearchTool：将政策检索封装成可发现、可校验的结构化工�
 
 先检索外部知识，再让 LLM 基于证据回答。适合政策、FAQ、产品说明，不适合直接计算退款率、销量和排名。
 
+当前普通RAG v1已完成文档切分、真实中文Embedding、向量检索、固定评估、
+证据生成、引用白名单校验以及真实OpenAI + PostgreSQL + Embedding联合集成验证。
+BM25、Reranker、pgvector和完整Agentic RAG属于后续增强，不影响v1收尾结论。
+
 ### Agentic RAG
 
 由 Agent 动态决定是否检索、检索什么、是否改写查询、证据是否足够以及是否再次检索。它是 Harness 中的一项进阶能力，不是项目整体；Agent 只调用一次 RAG Tool 仍不等于完整 Agentic RAG。
@@ -124,6 +128,10 @@ Agent 可请求调用的外部能力。一个好 Tool 应有清晰名称、描�
 
 Registry 统一注册和发现工具；Executor 负责查找、参数校验、超时、执行、错误包装和 Trace。
 
+当前第一版`ToolExecutor`将实际查找与参数/结果校验继续委托给Registry和
+`BaseTool.invoke()`，自身只增加统一的单Tool等待超时。线程超时表示Runtime停止
+等待，不等于强制终止底层数据库或网络操作；硬取消仍需驱动级超时配合。
+
 ### Controlled SQL Analytics Tool 与 Safe Text-to-SQL
 
 - **受控 SQL 分析工具**：查询由开发者预先定义，模型或调用方只提供受校验参数；当前 `get_product_risk` 属于此类；
@@ -146,11 +154,12 @@ Agent 根据任务动态选择下一步。Agent Loop 是：
 当前最小决策契约只允许两种下一步：`AgentToolCall`请求调用
 一个已注册工具，或`AgentFinalAnswer`结束运行并返回回答。
 
-以下是当前Agent Loop MVP的目标数据流，以“先查询商品风险，再检索政策”
-的SQL + RAG联合任务为例。当前最小Runtime已使用脚本决策Provider和假Tool
-验证“决策 → 执行 → Observation → 再决策 → 完成”循环；真实模型和SQL + RAG
-联合路径尚未集成。实际运行时，Tool的选择和顺序应由Agent动态决定，
-不固定为SQL → RAG。
+以下是当前Agent Loop MVP的数据流，以“先查询商品风险，再检索政策”
+的SQL + RAG联合任务为例。当前Runtime已完成OpenAI决策Provider实现，并通过
+FastAPI、脚本决策Provider、真实Registry和Mock外部依赖的隔离测试验证
+“决策 → SQL Tool → Observation → RAG Tool → Observation → 完成”链路；
+真实OpenAI决策与真实数据库、Embedding同时参与的端到端路径尚未验证。
+实际运行时，Tool的选择和顺序应由Agent动态决定，不固定为SQL → RAG。
 
 #### 本项目Agent Loop目标数据流（SQL + RAG联合任务示例）
 
@@ -187,7 +196,17 @@ Agent 根据任务动态选择下一步。Agent Loop 是：
 [设置status=COMPLETED，输出最终结果]
 ```
 
-当前最小Runtime已限制最大决策步数；超时、成本和重复调用限制尚未实现。
+当前最小Runtime已限制最大决策步数，阻止同一Run内Tool名称与参数完全相同的
+重复调用，并通过ToolExecutor限制单Tool等待时间；有限重试和成本预算尚未实现。
+
+OpenAIAgentDecisionProvider：只做决策，不执行数据库/RAG
+
+ToolRegistry：只负责查找和执行 Tool，不负责推理
+
+AgentRuntime：负责循环调度，把决策和执行连接起来
+
+Agent Grounding校验：如果`search_policy`返回证据，最终答案必须引用本次
+Observation中的真实`chunk_id`；漏引或引用未检索ID时不得标记为完成。
 
 ## 5. Runtime、Harness、State 与 Memory
 
@@ -215,6 +234,12 @@ Retry 是有限重试；Error Recovery 还包括改参数、换工具、降级�
 - Tracing 用 request/session/run ID 串联一次在线任务的全部步骤；
 - 在线 Evaluation Telemetry 在产品 Harness 中采集延迟、成本、错误和执行结果；
 - 离线 Evaluation Harness 使用固定任务集批量运行、记录轨迹、打分、回归比较并生成报告。
+
+当前最小基础Trace由`AgentRuntime`采集，并随`AgentRunState`返回：Run级包含
+`run_id`、UTC起止时间、总耗时和最终状态；Step级包含决策类型、Tool名称与参数、
+结果、决策耗时、Tool耗时、步骤状态和错误码。它已覆盖正常完成、Provider失败和
+Tool超时等路径，但仍是进程内数据；参数脱敏、Token/成本、重试次数、数据库持久化
+和跨服务Trace传播尚未实现。
 
 ## 7. 后端与基础设施
 

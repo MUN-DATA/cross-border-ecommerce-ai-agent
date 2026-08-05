@@ -6,6 +6,9 @@ from pydantic import BaseModel, Field
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.agent.contracts import AgentRequest, AgentRunState, AgentRunStatus
+from app.agent.openai_provider import OpenAIAgentDecisionProvider
+from app.agent.runtime import AgentRuntime
 from app.database import check_database_connection, engine
 from app.generation.openai_provider import OpenAIResponsesProvider
 from app.rag.policy_answering import (
@@ -16,6 +19,7 @@ from app.rag.policy_answering import (
 from app.repositories.products import fetch_active_products
 from app.retrieval.policy_backend import LazyPolicySearchBackend
 from app.tools.base import ToolDefinition
+from app.tools.executor import ToolExecutor
 from app.tools.policy_search import PolicySearchTool
 from app.tools.product_risk import ProductRiskTool, ProductRiskToolResult
 from app.tools.registry import ToolRegistry
@@ -24,7 +28,7 @@ from app.tools.registry import ToolRegistry
 app = FastAPI(
     title="Cross-border E-commerce AI Operations Agent",
     description="Backend API for the e-commerce AI agent project.",
-    version="0.2.0",
+    version="0.3.0",
 )
 
 product_risk_tool = ProductRiskTool(engine)
@@ -35,6 +39,11 @@ tool_registry.register(policy_search_tool)
 policy_rag_service = PolicyRAGService(
     tool_registry,
     OpenAIResponsesProvider(),
+)
+agent_runtime = AgentRuntime(
+    tool_registry,
+    OpenAIAgentDecisionProvider(),
+    tool_executor=ToolExecutor(tool_registry),
 )
 
 
@@ -137,6 +146,39 @@ def list_tools() -> list[ToolDefinition]:
     """Return registered tool definitions for discovery and inspection."""
 
     return tool_registry.list_definitions()
+
+
+@app.post(
+    "/agent/runs",
+    response_model=AgentRunState,
+    responses={
+        status.HTTP_500_INTERNAL_SERVER_ERROR: {
+            "model": AgentRunState,
+            "description": "Agent stopped because of an internal limit or state.",
+        },
+        status.HTTP_503_SERVICE_UNAVAILABLE: {
+            "model": AgentRunState,
+            "description": "The model provider or a requested tool is unavailable.",
+        },
+    },
+)
+def run_agent(
+    request: AgentRequest,
+    response: Response,
+) -> AgentRunState:
+    """Run one bounded Agent loop with the registered SQL and RAG tools."""
+
+    result = agent_runtime.run(request)
+    if result.status == AgentRunStatus.FAILED:
+        if result.error_code in {
+            "decision_unavailable",
+            "tool_execution_failed",
+            "tool_timeout",
+        }:
+            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        else:
+            response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+    return result
 
 
 @app.post(

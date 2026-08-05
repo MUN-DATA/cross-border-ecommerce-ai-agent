@@ -70,7 +70,8 @@ class PolicySearchTool(
 
     name = "search_policy"
     description = (
-        "Search policy knowledge and return the most relevant cited passages."
+        "Search policy knowledge and return the most relevant cited passages. "
+        "Use one concise, single-topic policy question without product names."
     )
     input_schema = PolicySearchToolInput
     output_schema = PolicySearchToolResult

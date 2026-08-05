@@ -25,7 +25,10 @@ Text-to-SQL、RAG与数据诊断工具，生成带数据证据和文档引用的
 - [x] 固定政策检索评估集与Recall@1基线
 - [x] 固定RAG回答服务、引用校验与API隔离测试
 - [x] 真实OpenAI带引用回答集成验证
+- [x] 普通RAG v1收尾与真实SQL/RAG Agent联合集成验证
 - [x] Agent决策/State契约与最小循环单元测试
+- [x] Agent API装配与SQL/RAG联合路径隔离测试
+- [x] Agent Run内存基础Trace与正常/失败路径验证
 - [ ] 安全Text-to-SQL
 - [ ] 可控Agent工作流
 - [ ] 评估与可观测性
@@ -46,6 +49,7 @@ customers 1 ──< orders 1 ──< order_items >── 1 products
 
 - `docs/DAY_2_SCHEMA.md`
 - `docs/DAY_2_SEED_DATA.md`
+- `docs/RAG_INTERVIEW_REVIEW.zh-CN.md`
 
 ## 技术栈
 
@@ -84,6 +88,7 @@ GET /products
 GET /products/{product_id}/risk
 GET /tools
 POST /policies/answer
+POST /agent/runs
 ```
 
 当前可复用工具：
@@ -113,6 +118,17 @@ Repository之前直接校验失败。
 一条固定政策问题已通过真实OpenAI Responses API集成验证。该边界不等于大规模
 生成质量评估或真实HTTP端到端验证。
 
+`POST /agent/runs`将OpenAI决策Provider、Agent Runtime和现有SQL/RAG工具
+装配为一条有最大步数限制的基础Agent链路。当前已通过脚本决策Provider、
+注册工具和Mock外部依赖的API隔离测试，验证SQL Tool、RAG Tool、Observation
+与最终答案的数据流。若RAG返回政策证据，Runtime要求最终答案引用本次检索到的
+真实`chunk_id`，并拒绝漏引或伪造引用。真实联合链路已有手动冒烟记录和显式
+集成测试入口。Runtime会在执行前阻止同一Run内完全相同的Tool名称与参数重复
+调用；ToolExecutor为单次Tool调用设置30秒等待上限并将超时归一化为
+`tool_timeout`。每次Run响应还会返回UTC起止时间、总耗时和逐步结构化Trace，记录
+决策类型、Tool输入/结果、决策与Tool耗时、步骤状态和错误码。当前Trace仅保存在
+内存响应中，尚未脱敏、持久化或采集Token/成本；有限重试也尚未加入。
+
 普通单元与API隔离测试（默认不连接真实数据库）：
 
 ```bash
@@ -128,3 +144,14 @@ tests/integration/test_postgres_product_risk.py
 ```
 
 集成测试依赖本地`.env`、正在运行的PostgreSQL以及已导入的项目种子数据。
+
+显式运行真实OpenAI + PostgreSQL + Embedding Agent联合测试（会产生API费用）：
+
+```bash
+RUN_AGENT_INTEGRATION=1 \
+python -m pytest -q -p no:cacheprovider \
+tests/integration/test_openai_agent_run.py
+```
+
+普通RAG v1的闭卷数据流、面试题、答题要点和1/3/7天复习计划见
+`docs/RAG_INTERVIEW_REVIEW.zh-CN.md`。

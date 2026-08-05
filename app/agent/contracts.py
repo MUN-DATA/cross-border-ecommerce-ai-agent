@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Annotated, Any, Literal, Protocol, TypeAlias
 from uuid import UUID, uuid4
@@ -82,6 +83,22 @@ class AgentObservation(BaseModel):
     result: dict[str, Any]
 
 
+class AgentTraceStep(BaseModel):
+    """Structured timing and outcome data for one Agent decision step."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    step_number: int = Field(ge=1)
+    decision_type: Literal["tool_call", "final_answer"] | None = None
+    tool_name: ToolName | None = None
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    result: dict[str, Any] | None = None
+    decision_duration_ms: float = Field(ge=0)
+    tool_duration_ms: float | None = Field(default=None, ge=0)
+    status: Literal["completed", "failed"]
+    error_code: str | None = None
+
+
 class AgentRunState(BaseModel):
     """In-memory snapshot of one agent run's current progress."""
 
@@ -89,10 +106,16 @@ class AgentRunState(BaseModel):
 
     # 每创建一个 State，就调用一次 uuid4()
     run_id: UUID = Field(default_factory=uuid4)
+    started_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+    finished_at: datetime | None = None
+    duration_ms: float | None = Field(default=None, ge=0)
     request: AgentRequest
     status: AgentRunStatus = AgentRunStatus.RECEIVED
     step_count: int = Field(default=0, ge=0)
     observations: list[AgentObservation] = Field(default_factory=list)
+    trace_steps: list[AgentTraceStep] = Field(default_factory=list)
     final_answer: str | None = None
     error_code: str | None = None
     message: str | None = None

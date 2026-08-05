@@ -3,7 +3,7 @@
 > 主要场景：跨境电商运营分析  
 > 目标岗位：中大厂 AI 应用 / Agent-RAG / AI 后端 / 数据 Agent  
 > 文档状态：活文档  
-> 最后更新：2026-07-28
+> 最后更新：2026-08-05
 
 ## 1. 项目目标
 
@@ -205,25 +205,26 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 | 模块 | 状态 | 证据或说明 |
 |---|---|---|
 | 项目路线 | 当前已确认方向 | 不属于软件功能状态 |
-| FastAPI 基础路由 | Verified（API 隔离测试） | 19 项测试中的 API 测试；不等于真实数据库全链路 |
+| FastAPI 基础路由 | Verified（API 隔离测试） | 包含Agent Run接口；不等于真实外部依赖全链路 |
 | PostgreSQL 数据访问代码 | Verified（真实 PostgreSQL 集成） | 商品风险受控只读查询；不代表全部查询或写入链路 |
 | Tool Base Protocol | Verified（单元测试） | Schema、调用与输出校验 |
 | Tool Registry | Verified（单元测试） | 注册、发现、异常与参数校验 |
 | Controlled SQL Analytics Tool | Verified（Mock 单元测试 + 真实 PostgreSQL 集成） | 当前 `get_product_risk`；覆盖成功与未找到 |
 | Safe Text-to-SQL | Planned | 后续独立能力 |
-| 普通 RAG | Verified（检索评估 + 隔离测试 + 真实 OpenAI 集成） | 9题检索Recall@1为1.0；一条固定政策问题通过真实生成与引用校验；不等于大规模生成质量或HTTP端到端验证 |
-| Agent Loop / Harness | In Progress | 契约与最小Runtime循环已通过脚本Provider + 假Tool单元测试；已有最大决策步数，Tool Executor、真实模型决策、超时重试和Trace尚未实现 |
-| Tracing / Evaluation | Planned | 无已验证证据 |
+| 普通 RAG v1 | Verified（检索评估 + 隔离测试 + 真实联合集成） | 9题检索Recall@1为1.0；固定RAG真实生成与引用校验通过；真实OpenAI + PostgreSQL + Embedding Agent固定任务集成通过；不等于大规模真实数据质量 |
+| Agent Loop / Harness | In Progress | OpenAI决策Provider、SQL+RAG链路、引用校验、重复调用阻止、单Tool等待超时与内存基础Trace已验证；真实固定联合任务集成已通过，驱动级硬超时、有限重试和Run持久化尚未验证 |
+| 基础 Tracing | Verified（Runtime单元测试 + API隔离测试） | Run起止/总耗时与逐步决策、Tool输入结果、耗时、状态、错误码；仅内存返回，尚未脱敏、持久化或采集Token/成本 |
+| Agent任务 Evaluation | Planned | 尚无固定多任务集、任务完成率或回归报告 |
 | Agentic RAG | Deferred | 等阶段 3–4 |
 | Redis / Codebase Tool | Deferred | 等主链路稳定 |
 
-状态证据命令（2026-07-30）：
+状态证据命令（2026-08-05）：
 
 ```bash
 conda run -n ecommerce-agent python -m pytest -q -p no:cacheprovider
 ```
 
-默认测试结果：`20 passed, 1 skipped, 1 warning`。集成测试默认跳过，警告来自
+默认测试结果：`71 passed, 5 skipped, 1 warning`。集成测试默认跳过，警告来自
 FastAPI/Starlette TestClient弃用提示。
 
 真实PostgreSQL集成验证：
@@ -237,6 +238,19 @@ tests/integration/test_postgres_product_risk.py
 
 结果：`2 passed`。验证范围为Registry调用商品风险工具后的真实只读查询成功路径
 与商品未找到路径。
+
+真实OpenAI + PostgreSQL + Embedding Agent联合验证（2026-08-05）：
+
+```bash
+RUN_AGENT_INTEGRATION=1 \
+conda run -n ecommerce-agent \
+python -m pytest -q -p no:cacheprovider \
+tests/integration/test_openai_agent_run.py
+```
+
+结果：`1 passed in 10.71s`。验证范围为一个固定商品风险问题中模型依次调用受控
+SQL与政策RAG Tool，并在最终答案中引用真实检索`chunk_id`；不等于多任务Agent
+成功率或大规模生成质量评估。
 
 ## 7. JD 能力—项目证据映射
 

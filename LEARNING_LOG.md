@@ -856,3 +856,316 @@ Agent契约与Runtime目标测试：8 passed
 - 尚未使用真实OpenAI Tool Calling作出Agent决策；
 - 尚未验证真实SQL + RAG联合路径；
 - 尚未增加Tool Executor、超时、重试、重复调用检测或Trace。
+
+## Day 15：OpenAI决策Provider与Agent API装配
+
+### 本次增量目标
+
+将OpenAI Tool Calling适配为项目统一Agent决策，并把决策Provider、Runtime、
+Tool Registry、受控SQL Tool和普通RAG Tool装配为可通过FastAPI调用的基础链路。
+
+### 已完成
+
+- 新增`OpenAIAgentDecisionProvider`，将State、Observation和Tool Definition转换为
+  OpenAI Responses API输入；
+- 将OpenAI `function_call`参数从JSON字符串解析为`AgentToolCall`；
+- 将模型文本结果转换为`AgentFinalAnswer`；
+- 限制每轮只返回一个Tool Call，维持当前顺序执行语义；
+- 延迟创建并复用OpenAI Client；
+- 将Provider、AgentRuntime与已注册的`get_product_risk`、`search_policy`装配；
+- 新增`POST /agent/runs`；
+- Provider或Tool暂时不可用时，API返回结构化失败State和HTTP 503；
+- 新增SQL + RAG联合路径API隔离测试，以及决策不可用和请求校验失败路径。
+
+### 当前数据流
+
+```text
+POST /agent/runs
+→ AgentRequest
+→ AgentRuntime
+→ OpenAIAgentDecisionProvider.decide(state, tools)
+→ AgentToolCall / AgentFinalAnswer
+→ ToolRegistry.invoke(...)
+→ get_product_risk / search_policy
+→ AgentObservation
+→ 下一轮决策或COMPLETED
+```
+
+### 验收结果
+
+```text
+Agent API、Runtime和Provider目标测试：22 passed, 1 warning
+默认全量测试：57 passed, 4 skipped, 1 warning
+```
+
+### 当前验证边界
+
+- Verified（单元测试）：OpenAI响应格式到项目Agent决策类型的适配；
+- Verified（API隔离测试）：FastAPI、Runtime、Registry和两个注册Tool的联合数据流；
+- 测试中的模型决策、SQL查询和向量检索均为替代实现，不消耗OpenAI余额；
+- Agent Loop / Harness总体仍为In Progress；
+- 尚未验证真实OpenAI、真实PostgreSQL和真实Embedding同时参与的端到端链路；
+- 尚未实现独立Tool Executor、单Tool超时、有限重试、重复调用检测和Trace。
+
+## Day 16：真实Agent冒烟测试与输出完整性修复
+
+### 真实运行发现
+
+通过Swagger手动运行`POST /agent/runs`，真实经过OpenAI决策、PostgreSQL商品
+风险查询和本地Embedding政策检索。Agent先调用`get_product_risk`，再调用
+`search_policy`，最后生成回答。该次RAG查询包含多个混合主题而未达到检索阈值，
+且最终回答达到原有500 Token上限后被截断，但旧代码仍将其标记为`completed`。
+
+### 已修复
+
+- 检查Responses API的顶层`status`，只有`completed`才接受为有效决策；
+- `incomplete`、`failed`等状态转换为决策不可用，不再返回假完成结果；
+- 在错误中保留`incomplete_details.reason`，覆盖`max_output_tokens`路径；
+- 输出上限由500提高到800，并使用低verbosity和500中文字符以内的回答约束；
+- 要求`search_policy`使用简短、单主题且不含商品名称的政策问题；
+- Swagger显式展示Agent接口的500和503响应；
+- 增加未完成响应拒绝测试和OpenAPI错误响应文档测试。
+
+### 验收结果
+
+```text
+相关目标测试：26 passed, 1 warning
+默认全量测试：59 passed, 4 skipped, 1 warning
+```
+
+### 当前边界
+
+- Verified（隔离测试）：截断响应不会再被标记为成功；
+- Verified（OpenAPI测试）：Agent接口声明200、422、500和503；
+- 真实联合链路目前只有一次手动冒烟记录，不等于自动化端到端Verified；
+- 提示词约束是否能稳定提高政策命中率，仍需再次真实运行和固定评估集验证。
+
+## Day 17：Agent最终答案政策引用校验
+
+### 本次增量目标
+
+解决真实Agent回答虽然使用政策内容、但没有输出可验证`chunk_id`的问题。Prompt
+负责要求模型引用，Runtime负责白名单验证，避免只依赖模型自觉遵守。
+
+### 已完成
+
+- 新增Agent Grounding校验模块，从`search_policy` Observation收集允许引用的
+  `chunk_id`；
+- 从最终答案中提取`[document#section]`格式的引用；
+- RAG有证据但答案漏引时返回`invalid_final_answer`；
+- 答案引用未检索ID时返回`invalid_final_answer`；
+- RAG无结果且答案明确不做政策结论时允许降级完成；
+- OpenAI Agent指令要求政策结论携带精确`chunk_id`；
+- 新增默认跳过的真实OpenAI + PostgreSQL + Embedding Agent集成测试入口。
+
+### 验收结果
+
+```text
+Grounding、Runtime、Provider和API目标测试：29 passed, 1 warning
+默认全量测试：64 passed, 5 skipped, 1 warning
+```
+
+### 当前边界
+
+- Verified（单元/API隔离测试）：政策引用存在性与白名单校验；
+- 真实Agent集成测试文件已实现但本轮未显式运行，默认测试中保持跳过；
+- 当前校验能证明引用ID来自检索结果，尚不等于逐句验证每个政策主张都被证据支持；
+- 独立Tool Executor、超时、重试、重复调用检测和Trace仍未实现。
+
+### 真实集成测试命令
+
+```bash
+RUN_AGENT_INTEGRATION=1 \
+conda run -n ecommerce-agent \
+python -m pytest -q -p no:cacheprovider \
+tests/integration/test_openai_agent_run.py
+```
+
+## Day 18：重复Tool调用检测
+
+### 本次增量目标
+
+防止模型在同一个Agent Run中反复调用完全相同的Tool和参数，浪费决策步数、
+数据库/检索资源与API费用，并避免无进展循环。
+
+### 已完成
+
+- AgentRuntime在执行Tool前比较当前`AgentToolCall`与已有Observation；
+- `tool_name`和`arguments`都相同时返回`duplicate_tool_call`；
+- 重复调用在进入Registry前终止，第二次Tool不会实际执行；
+- 同一个Tool使用不同参数时仍然允许执行；
+- 增加重复调用失败和不同参数成功两类单元测试。
+
+### 当前规则
+
+```text
+search_policy({"query": "质量问题"})
+→ search_policy({"query": "质量问题"})
+→ FAILED: duplicate_tool_call
+
+search_policy({"query": "质量问题"})
+→ search_policy({"query": "运输破损"})
+→ 允许执行
+```
+
+### 验收结果
+
+```text
+Runtime与API目标测试：23 passed, 1 warning
+默认全量测试：66 passed, 5 skipped, 1 warning
+```
+
+### 当前边界
+
+- Verified（单元测试）：完全相同Tool名称与参数的重复执行被阻止；
+- 当前所有完全重复调用都会被阻止，包括模型自行尝试的相同参数重试；
+- 后续有限重试应由Tool Executor根据结构化`retryable`状态统一授权和计数，
+  不应通过模型无约束重复调用实现；
+- 单Tool超时、有限重试、Trace和成本预算仍未实现。
+
+## Day 19：最小ToolExecutor与单Tool等待超时
+
+### 本次增量目标
+
+避免某个数据库查询、检索或未来外部Tool长期不返回时阻塞整个Agent Run，并将
+执行时限从Runtime循环逻辑中拆到独立ToolExecutor。
+
+### 已完成
+
+- 新增`ToolExecutor`，统一接收Tool名称和原始参数；
+- 实际查找、输入校验、执行与输出校验继续复用`ToolRegistry.invoke()`，没有建立
+  第二套Tool协议；
+- 默认单Tool等待上限为30秒；
+- 超过等待时间时抛出`ToolTimeoutError`；
+- AgentRuntime改为通过ToolExecutor执行Tool；
+- Runtime将超时归一化为`tool_timeout`，FastAPI映射为HTTP 503；
+- 增加Executor正常完成、超时、非法配置以及Runtime超时归一化测试。
+
+### 当前数据流
+
+```text
+AgentRuntime
+→ ToolExecutor.execute(name, arguments)
+→ ToolRegistry.invoke(name, arguments)
+→ BaseTool.invoke()
+→ 具体Tool.run()
+→ 正常Result / ToolTimeoutError
+```
+
+### 验收结果
+
+```text
+Executor、Runtime与API目标测试：28 passed, 1 warning
+默认全量测试：71 passed, 5 skipped, 1 warning
+```
+
+### 当前边界
+
+- Verified（单元测试）：Runtime在配置时间后停止等待并返回`tool_timeout`；
+- Python线程无法安全强制杀死已经开始的底层调用，超时后任务可能在后台继续到
+  自然结束；
+- PostgreSQL statement timeout、HTTP client timeout等驱动级硬边界尚未配置；
+- 第一版每次调用创建一个单工作线程池，适合当前同步MVP，不代表高并发最终设计；
+- 有限重试、Trace、持久化State和成本预算仍未实现。
+
+## Day 20：普通RAG v1收尾与主动提取复习
+
+### 收尾目标
+
+用可重复真实集成测试补齐SQL + RAG Agent联合验证，并把普通RAG完成边界、面试
+知识和间隔复习方式固定到仓库，结束只看代码的被动输入阶段。
+
+### 真实联合验证
+
+```bash
+RUN_AGENT_INTEGRATION=1 \
+conda run -n ecommerce-agent \
+python -m pytest -q -p no:cacheprovider \
+tests/integration/test_openai_agent_run.py
+```
+
+结果：`1 passed in 10.71s`。
+
+测试真实经过：
+
+```text
+OpenAI Agent决策
+→ PostgreSQL get_product_risk
+→ Agent Observation
+→ 本地中文Embedding search_policy
+→ Policy Evidence
+→ OpenAI最终回答
+→ chunk_id引用白名单校验
+```
+
+### 普通RAG v1收尾结论
+
+- Verified（检索评估）：当前9题合成集Recall@1为1.0；
+- Verified（隔离测试）：Tool成功/无结果/故障、固定生成与引用校验；
+- Verified（真实OpenAI固定RAG集成）：固定政策问题生成并引用；
+- Verified（真实联合集成）：一个固定Agent任务通过真实OpenAI、PostgreSQL和
+  Embedding链路；
+- 普通RAG v1正式收尾；BM25、Reranker、pgvector和完整Agentic RAG后续按评估与
+  JD价值选择，不属于本次完成标准。
+
+### 主动复习材料
+
+新增`docs/RAG_INTERVIEW_REVIEW.zh-CN.md`，包含：
+
+- 离线建库与在线检索闭卷数据流；
+- 项目名称、职责与代码位置映射；
+- 15道第一轮闭卷题及答题关键词；
+- 20道面试官连续追问；
+- 项目代码讲解题、常见错误表达和面试陈述；
+- 今天、1天后、3天后和7天后的主动提取安排。
+
+### 当前边界
+
+- 真实联合集成只有一个固定任务，不能外推为Agent任务完成率；
+- 政策、评估问题和业务数据均为Portfolio合成数据；
+- 引用白名单证明引用来自检索，不等于逐句主张支持验证；
+- 下一主线回到Harness有限重试与Trace，不继续堆RAG增强模块。
+
+## Day 21：Agent Runtime最小基础Trace
+
+### 本次增量目标
+
+让一次Agent Run不只返回最终答案，还能回答“每一步做了什么、花了多久、在哪一步
+失败”，为后续错误恢复、持久化和任务评估提供结构化数据。
+
+### 已完成
+
+- `AgentRunState`新增UTC开始/结束时间、总耗时和`trace_steps`；
+- 每个Trace Step记录决策类型、Tool名称与参数、结果、决策耗时、Tool耗时、状态和
+  错误码；
+- 正常Tool调用、最终回答、Provider异常、非法决策、重复调用、Tool执行失败和超时
+  都会留下结构化轨迹；
+- `/agent/runs`直接返回Trace，不增加另一套API协议；
+- 补充Runtime正常/超时路径与API SQL+RAG路径断言。
+
+### 当前数据流
+
+```text
+AgentRuntime创建Run计时
+→ 计时Provider决策
+→ 若调用Tool，计时ToolExecutor
+→ 写入AgentObservation与AgentTraceStep
+→ 最终完成或失败
+→ 写入Run结束时间、总耗时与最终状态
+→ /agent/runs返回结构化State和Trace
+```
+
+### 验收结果
+
+```text
+Trace相关Runtime与API目标测试：30 passed, 1 warning
+默认全量测试：71 passed, 5 skipped, 1 warning
+```
+
+### 当前边界
+
+- Verified（Runtime单元测试 + API隔离测试）：基础Trace正常与超时失败路径；
+- Trace当前只随内存State返回，进程重启后不会保留；
+- 当前保存完整Tool参数与结果，尚未实现生产环境需要的敏感字段脱敏与结果摘要；
+- 尚未记录Token、成本、重试次数或跨服务Trace ID；
+- 下一步应实现有限重试与错误恢复，并让Trace真实记录每次attempt，再进入Run持久化。

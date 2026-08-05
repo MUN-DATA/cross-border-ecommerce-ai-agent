@@ -1,3 +1,6 @@
+from datetime import datetime, timezone
+from time import perf_counter
+
 from app.agent.contracts import (
     AgentDecisionProvider,
     AgentFinalAnswer,
@@ -5,8 +8,11 @@ from app.agent.contracts import (
     AgentRequest,
     AgentRunState,
     AgentRunStatus,
+    AgentTraceStep,
     AgentToolCall,
 )
+from app.agent.grounding import validate_policy_citations
+from app.tools.executor import ToolExecutor, ToolTimeoutError
 from app.tools.registry import ToolRegistry
 
 
@@ -18,6 +24,7 @@ class AgentRuntime:
         tool_registry: ToolRegistry,
         decision_provider: AgentDecisionProvider,
         max_steps: int = 4,
+        tool_executor: ToolExecutor | None = None,
     ) -> None:
         if max_steps <= 0:
             raise ValueError("max_steps must be greater than zero.")
@@ -25,52 +32,180 @@ class AgentRuntime:
         self._tool_registry = tool_registry
         self._decision_provider = decision_provider
         self._max_steps = max_steps
+        self._tool_executor = tool_executor or ToolExecutor(tool_registry)
 
     def run(self, request: AgentRequest) -> AgentRunState:
         """Run until the provider answers, a step limit is hit, or work fails."""
 
         state = AgentRunState(request=request)
+        run_started = perf_counter()
         tools = self._tool_registry.list_definitions()
 
         while state.step_count < self._max_steps:
             state.status = AgentRunStatus.PLANNING
             state.step_count += 1
 
+            decision_started = perf_counter()
             try:
                 decision = self._decision_provider.decide(state, tools)
             except (OSError, RuntimeError, ValueError):
-                return self._fail(
-                    state,
-                    error_code="decision_unavailable",
-                    message="Unable to decide the next agent step.",
+                decision_duration_ms = self._elapsed_ms(decision_started)
+                state.trace_steps.append(
+                    AgentTraceStep(
+                        step_number=state.step_count,
+                        decision_duration_ms=decision_duration_ms,
+                        status="failed",
+                        error_code="decision_unavailable",
+                    )
                 )
-
+                return self._finish(
+                    self._fail(
+                        state,
+                        error_code="decision_unavailable",
+                        message="Unable to decide the next agent step.",
+                    ),
+                    run_started,
+                )
+            decision_duration_ms = self._elapsed_ms(decision_started)
+            # 判断是当前的decision是不是最终的final answer
             if isinstance(decision, AgentFinalAnswer):
+                try:
+                    validate_policy_citations(
+                        decision.answer,
+                        state.observations,
+                    )
+                except ValueError:
+                    state.trace_steps.append(
+                        AgentTraceStep(
+                            step_number=state.step_count,
+                            decision_type="final_answer",
+                            result={"answer": decision.answer},
+                            decision_duration_ms=decision_duration_ms,
+                            status="failed",
+                            error_code="invalid_final_answer",
+                        )
+                    )
+                    return self._finish(
+                        self._fail(
+                            state,
+                            error_code="invalid_final_answer",
+                            message=(
+                                "Final answer did not cite retrieved "
+                                "policy evidence correctly."
+                            ),
+                        ),
+                        run_started,
+                    )
+                state.trace_steps.append(
+                    AgentTraceStep(
+                        step_number=state.step_count,
+                        decision_type="final_answer",
+                        result={"answer": decision.answer},
+                        decision_duration_ms=decision_duration_ms,
+                        status="completed",
+                    )
+                )
                 state.final_answer = decision.answer
                 state.status = AgentRunStatus.COMPLETED
-                return state
+                return self._finish(state, run_started)
 
             if not isinstance(decision, AgentToolCall):
-                return self._fail(
-                    state,
-                    error_code="invalid_decision",
-                    message="Decision provider returned an unsupported result.",
+                state.trace_steps.append(
+                    AgentTraceStep(
+                        step_number=state.step_count,
+                        decision_duration_ms=decision_duration_ms,
+                        status="failed",
+                        error_code="invalid_decision",
+                    )
+                )
+                return self._finish(
+                    self._fail(
+                        state,
+                        error_code="invalid_decision",
+                        message=(
+                            "Decision provider returned an unsupported result."
+                        ),
+                    ),
+                    run_started,
+                )
+
+            if self._is_duplicate_tool_call(
+                decision,
+                state.observations,
+            ):
+                state.trace_steps.append(
+                    AgentTraceStep(
+                        step_number=state.step_count,
+                        decision_type="tool_call",
+                        tool_name=decision.tool_name,
+                        arguments=decision.arguments,
+                        decision_duration_ms=decision_duration_ms,
+                        status="failed",
+                        error_code="duplicate_tool_call",
+                    )
+                )
+                return self._finish(
+                    self._fail(
+                        state,
+                        error_code="duplicate_tool_call",
+                        message=(
+                            "Agent repeated an identical tool call "
+                            "within the same run."
+                        ),
+                    ),
+                    run_started,
                 )
 
             state.status = AgentRunStatus.TOOL_REQUESTED
             state.status = AgentRunStatus.TOOL_RUNNING
 
+            tool_started = perf_counter()
             try:
-                tool_result = self._tool_registry.invoke(
+                tool_result = self._tool_executor.execute(
                     decision.tool_name,
                     decision.arguments,
                 )
-            except (LookupError, OSError, RuntimeError, ValueError):
-                return self._fail(
-                    state,
-                    error_code="tool_execution_failed",
-                    message="Unable to execute the requested tool.",
+            except ToolTimeoutError:
+                state.trace_steps.append(
+                    self._tool_failure_trace(
+                        state,
+                        decision,
+                        decision_duration_ms,
+                        tool_started,
+                        "tool_timeout",
+                    )
                 )
+                return self._finish(
+                    self._fail(
+                        state,
+                        error_code="tool_timeout",
+                        message=(
+                            "Requested tool exceeded its execution timeout."
+                        ),
+                    ),
+                    run_started,
+                )
+            except (LookupError, OSError, RuntimeError, ValueError):
+                state.trace_steps.append(
+                    self._tool_failure_trace(
+                        state,
+                        decision,
+                        decision_duration_ms,
+                        tool_started,
+                        "tool_execution_failed",
+                    )
+                )
+                return self._finish(
+                    self._fail(
+                        state,
+                        error_code="tool_execution_failed",
+                        message="Unable to execute the requested tool.",
+                    ),
+                    run_started,
+                )
+
+            tool_duration_ms = self._elapsed_ms(tool_started)
+            serialized_result = tool_result.model_dump(mode="json")
 
             # append() 是列表（list）对象的一个内置方法，作用是把一个新的observation“追加添加到列表的末尾
             state.observations.append(
@@ -79,21 +214,80 @@ class AgentRuntime:
                     tool_name=decision.tool_name,
                     arguments=decision.arguments,
                     # 把 Pydantic 对象转换成 Python 原生的字典（dict）
-                    result=tool_result.model_dump(mode="json"),
+                    result=serialized_result,
+                )
+            )
+            state.trace_steps.append(
+                AgentTraceStep(
+                    step_number=state.step_count,
+                    decision_type="tool_call",
+                    tool_name=decision.tool_name,
+                    arguments=decision.arguments,
+                    result=serialized_result,
+                    decision_duration_ms=decision_duration_ms,
+                    tool_duration_ms=tool_duration_ms,
+                    status="completed",
                 )
             )
             state.status = AgentRunStatus.OBSERVATION_READY
 
-        return self._fail(
-            state,
-            error_code="max_steps_exceeded",
-            message=(
-                "Agent exceeded the configured "
-                "step limit."
+        return self._finish(
+            self._fail(
+                state,
+                error_code="max_steps_exceeded",
+                message=(
+                    "Agent exceeded the configured "
+                    "step limit."
+                ),
             ),
+            run_started,
         )
 
-        
+    @classmethod
+    def _tool_failure_trace(
+        cls,
+        state: AgentRunState,
+        decision: AgentToolCall,
+        decision_duration_ms: float,
+        tool_started: float,
+        error_code: str,
+    ) -> AgentTraceStep:
+        return AgentTraceStep(
+            step_number=state.step_count,
+            decision_type="tool_call",
+            tool_name=decision.tool_name,
+            arguments=decision.arguments,
+            decision_duration_ms=decision_duration_ms,
+            tool_duration_ms=cls._elapsed_ms(tool_started),
+            status="failed",
+            error_code=error_code,
+        )
+
+    @staticmethod
+    def _elapsed_ms(started: float) -> float:
+        return (perf_counter() - started) * 1000
+
+    @classmethod
+    def _finish(
+        cls,
+        state: AgentRunState,
+        run_started: float,
+    ) -> AgentRunState:
+        state.finished_at = datetime.now(timezone.utc)
+        state.duration_ms = cls._elapsed_ms(run_started)
+        return state
+
+    @staticmethod
+    def _is_duplicate_tool_call(
+        decision: AgentToolCall,
+        observations: list[AgentObservation],
+    ) -> bool:
+        return any(
+            observation.tool_name == decision.tool_name
+            and observation.arguments == decision.arguments
+            for observation in observations
+        )
+
     @staticmethod
     def _fail(
         state: AgentRunState,
