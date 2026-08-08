@@ -264,6 +264,33 @@ def test_agent_run_returns_503_when_tool_times_out(monkeypatch) -> None:
     assert response.json()["error_code"] == "tool_timeout"
 
 
+def test_agent_run_returns_503_when_persistence_fails(monkeypatch) -> None:
+    def return_unpersisted_result(request) -> AgentRunState:
+        return AgentRunState(
+            request=request,
+            status="completed",
+            step_count=1,
+            final_answer="Answer was generated.",
+            persistence_status="failed",
+            persistence_error="Unable to persist the Agent Run.",
+        )
+
+    monkeypatch.setattr(
+        main_module.agent_runtime,
+        "run",
+        return_unpersisted_result,
+    )
+
+    response = client.post(
+        "/agent/runs",
+        json={"query": "生成并保存分析结果"},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["status"] == "completed"
+    assert response.json()["persistence_status"] == "failed"
+
+
 def test_agent_run_validates_request_before_starting_runtime() -> None:
     response = client.post("/agent/runs", json={"query": " "})
 

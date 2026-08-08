@@ -1169,3 +1169,104 @@ Trace相关Runtime与API目标测试：30 passed, 1 warning
 - 当前保存完整Tool参数与结果，尚未实现生产环境需要的敏感字段脱敏与结果摘要；
 - 尚未记录Token、成本、重试次数或跨服务Trace ID；
 - 下一步应实现有限重试与错误恢复，并让Trace真实记录每次attempt，再进入Run持久化。
+
+## Day 22：显式可重试结果、有限重试与Attempt Trace
+
+### 本次增量目标
+
+让数据库或检索服务发生明确的临时故障时，Harness可以在不让模型重复决策的情况下
+有限重试，并把每次执行尝试记录到基础Trace。
+
+### 已完成
+
+- `ToolExecutor`新增`max_retries`，默认最多额外重试1次；
+- 两次Attempt之间增加可配置的固定等待，默认0.1秒；测试通过注入假`sleeper`验证，
+  不产生真实等待；
+- 只对Tool结构化结果中明确声明`retryable=true`的故障重试；
+- Executor返回最终Tool结果及全部`ToolExecutionAttempt`元数据；
+- `AgentTraceStep`新增`attempts`，每次Attempt记录序号、耗时、状态和错误码；
+- 同一Tool决策重试时保持相同`step_number`，不会增加Provider决策次数；
+- 重试恢复后只生成一条最终成功Observation；
+- 验证临时失败后成功、重试耗尽、不可重试结果、非法配置和Runtime Trace路径。
+
+### 当前数据流
+
+```text
+Step 1：Provider决定调用Tool
+→ Attempt 1：Tool返回retryable=true临时错误
+→ Attempt 2：使用相同Tool和参数再次执行
+→ 成功Result
+→ 保存一条Observation
+→ Trace Step保存两个Attempt
+→ 进入Step 2的Provider决策
+```
+
+### 验收结果
+
+```text
+Executor、Runtime与API目标测试：35 passed, 1 warning
+默认全量测试：78 passed, 5 skipped, 1 warning
+```
+
+### 当前边界
+
+- Verified（单元测试）：结构化临时错误的有限重试与Attempt Trace；
+- 未知Tool、参数错误、`not_found`、`no_results`和线程等待超时不会自动重试；
+- 当前只有固定0.1秒等待，没有指数退避、随机抖动或服务级差异化策略；
+- 当前“错误恢复”只覆盖相同Tool和参数的有限重试，尚未覆盖换Tool、改参数、降级、
+  追问或恢复后持久化；
+- 下一步可先复习Step与Attempt数据流，再决定继续补最小降级终止还是进入Run持久化。
+
+## Day 23：Agent Run持久化表结构地基
+
+### 本次增量目标
+
+把内存中的Run、Step和Attempt三层Trace映射成可持久化的关系型结构，先明确数据模型，
+暂不把Runtime直接绑定到PostgreSQL。
+
+### 已完成
+
+- 新增`sql/003_agent_run_tracing.sql`编号迁移；
+- `agent_runs`保存一次任务的查询、最终状态、起止时间、总耗时、答案和错误；
+- `agent_trace_steps`通过`(run_id, step_number)`保存一次Run内的决策步骤；
+- `agent_trace_attempts`通过`(run_id, step_number, attempt_number)`保存Tool执行尝试；
+- 使用外键和`ON DELETE CASCADE`维护Run、Step、Attempt生命周期一致性；
+- 为Run状态/开始时间和Tool名称增加查询索引。
+- 新增`AgentRunRepository.save()`，将一个终态State拆分写入Run、Step和Attempt；
+- 三层记录使用同一个`engine.begin()`事务，全部成功才提交，任一写入异常则回滚；
+- 在数据库写入前拒绝`planning`等非终态State以及缺少结束时间的State；
+- 隔离测试验证中文JSON参数映射、三层写入数量、事务提交和中途失败回滚。
+- 新增`AgentRunStore`协议，让Runtime依赖持久化能力而不是具体PostgreSQL类；
+- `AgentRunState`将Agent执行状态与`persistence_status`分开；
+- Runtime在终态统一调用Store，成功标记`persisted`，失败保留原Agent结果并标记
+  `persistence_status=failed`；
+- API在持久化失败时返回503，同时响应体仍准确保留Agent自身的完成或失败状态；
+- 在本地PostgreSQL执行`003_agent_run_tracing.sql`迁移；
+- 默认应用已注入真实`AgentRunRepository`，`POST /agent/runs`终态自动持久化；
+- 新增显式真实集成测试，验证1个Run、2个Step、2个Attempt的真实写入、JSONB回读
+  和`ON DELETE CASCADE`测试清理；
+- 真实OpenAI Agent集成测试同步验证`persistence_status=persisted`并在结束后清理Run。
+
+### 数据关系
+
+```text
+agent_runs 1
+└── N agent_trace_steps 1
+    └── N agent_trace_attempts
+```
+
+### 验收结果
+
+```text
+Repository、Runtime与API持久化目标测试：33 passed, 1 warning
+默认全量测试：85 passed, 6 skipped, 1 warning
+真实PostgreSQL持久化集成：1 passed in 0.22s
+```
+
+### 当前边界
+
+- Verified（隔离测试 + 真实PostgreSQL集成）：三层映射、事务回滚、Runtime/API
+  状态语义、真实JSONB写入回读和外键级联清理；
+- 当前Schema允许保存完整query、arguments、result和final_answer，生产使用前需要确定
+  脱敏、截断和保留期限；
+- 下一阶段进入Agent任务Evaluation；历史Run查询API、脱敏和保留策略作为持久化增强。

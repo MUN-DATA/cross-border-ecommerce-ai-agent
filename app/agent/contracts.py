@@ -32,6 +32,14 @@ class AgentRunStatus(StrEnum):
     COMPLETED = "completed"
     FAILED = "failed"
 
+
+class AgentPersistenceStatus(StrEnum):
+    """Durable-storage outcome kept separate from Agent execution status."""
+
+    NOT_CONFIGURED = "not_configured"
+    PERSISTED = "persisted"
+    FAILED = "failed"
+
 # 
 class AgentRequest(BaseModel):
     """Validated user input that starts one agent run."""
@@ -83,6 +91,17 @@ class AgentObservation(BaseModel):
     result: dict[str, Any]
 
 
+class AgentTraceAttempt(BaseModel):
+    """One execution attempt inside a tool-call step."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    attempt_number: int = Field(ge=1)
+    duration_ms: float = Field(ge=0)
+    status: Literal["completed", "failed"]
+    error_code: str | None = None
+
+
 class AgentTraceStep(BaseModel):
     """Structured timing and outcome data for one Agent decision step."""
 
@@ -95,6 +114,7 @@ class AgentTraceStep(BaseModel):
     result: dict[str, Any] | None = None
     decision_duration_ms: float = Field(ge=0)
     tool_duration_ms: float | None = Field(default=None, ge=0)
+    attempts: list[AgentTraceAttempt] = Field(default_factory=list)
     status: Literal["completed", "failed"]
     error_code: str | None = None
 
@@ -119,6 +139,10 @@ class AgentRunState(BaseModel):
     final_answer: str | None = None
     error_code: str | None = None
     message: str | None = None
+    persistence_status: AgentPersistenceStatus = (
+        AgentPersistenceStatus.NOT_CONFIGURED
+    )
+    persistence_error: str | None = None
 
 
 class AgentDecisionProvider(Protocol):

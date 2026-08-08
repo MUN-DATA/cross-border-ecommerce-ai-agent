@@ -6,7 +6,12 @@ from pydantic import BaseModel, Field
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.agent.contracts import AgentRequest, AgentRunState, AgentRunStatus
+from app.agent.contracts import (
+    AgentPersistenceStatus,
+    AgentRequest,
+    AgentRunState,
+    AgentRunStatus,
+)
 from app.agent.openai_provider import OpenAIAgentDecisionProvider
 from app.agent.runtime import AgentRuntime
 from app.database import check_database_connection, engine
@@ -16,6 +21,7 @@ from app.rag.policy_answering import (
     PolicyRAGResult,
     PolicyRAGService,
 )
+from app.repositories.agent_runs import AgentRunRepository
 from app.repositories.products import fetch_active_products
 from app.retrieval.policy_backend import LazyPolicySearchBackend
 from app.tools.base import ToolDefinition
@@ -40,10 +46,12 @@ policy_rag_service = PolicyRAGService(
     tool_registry,
     OpenAIResponsesProvider(),
 )
+agent_run_repository = AgentRunRepository(engine)
 agent_runtime = AgentRuntime(
     tool_registry,
     OpenAIAgentDecisionProvider(),
     tool_executor=ToolExecutor(tool_registry),
+    run_store=agent_run_repository,
 )
 
 
@@ -169,7 +177,9 @@ def run_agent(
     """Run one bounded Agent loop with the registered SQL and RAG tools."""
 
     result = agent_runtime.run(request)
-    if result.status == AgentRunStatus.FAILED:
+    if result.persistence_status == AgentPersistenceStatus.FAILED:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    elif result.status == AgentRunStatus.FAILED:
         if result.error_code in {
             "decision_unavailable",
             "tool_execution_failed",

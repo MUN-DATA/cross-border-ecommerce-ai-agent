@@ -12,6 +12,7 @@ from app.agent.contracts import (
     AgentToolCall,
 )
 from app.agent.runtime import AgentRuntime
+from app.agent.persistence import AgentRunPersistenceError
 from app.tools.base import BaseTool, ToolDefinition
 from app.tools.executor import ToolExecutor
 from app.tools.registry import ToolRegistry
@@ -41,6 +42,12 @@ class SlowToolInput(BaseModel):
 
 class SlowToolResult(BaseModel):
     status: Literal["success"] = "success"
+
+
+class RecoveringToolResult(BaseModel):
+    status: Literal["success", "error"]
+    error_code: str | None = None
+    retryable: bool = False
 
 
 class EchoTool(BaseTool[EchoToolInput, EchoToolResult]):
@@ -76,6 +83,26 @@ class SlowTool(BaseTool[SlowToolInput, SlowToolResult]):
         return SlowToolResult()
 
 
+class RecoveringTool(BaseTool[EchoToolInput, RecoveringToolResult]):
+    name = "recovering_tool"
+    description = "Recover after one explicit transient result."
+    input_schema = EchoToolInput
+    output_schema = RecoveringToolResult
+
+    def __init__(self) -> None:
+        self.call_count = 0
+
+    def run(self, tool_input: EchoToolInput) -> RecoveringToolResult:
+        self.call_count += 1
+        if self.call_count == 1:
+            return RecoveringToolResult(
+                status="error",
+                error_code="temporary_unavailable",
+                retryable=True,
+            )
+        return RecoveringToolResult(status="success")
+
+
 class ScriptedDecisionProvider:
     def __init__(self, decisions: list[AgentDecision]) -> None:
         self._decisions = iter(decisions)
@@ -88,6 +115,19 @@ class ScriptedDecisionProvider:
     ) -> AgentDecision:
         self.observation_counts.append(len(state.observations))
         return next(self._decisions)
+
+
+class RecordingRunStore:
+    def __init__(self) -> None:
+        self.saved_states: list[AgentRunState] = []
+
+    def save(self, state: AgentRunState) -> None:
+        self.saved_states.append(state)
+
+
+class FailingRunStore:
+    def save(self, state: AgentRunState) -> None:
+        raise AgentRunPersistenceError("database unavailable")
 
 
 def build_registry() -> ToolRegistry:
@@ -135,6 +175,9 @@ def test_agent_runtime_executes_tool_then_returns_final_answer() -> None:
     assert tool_trace.decision_duration_ms >= 0
     assert tool_trace.tool_duration_ms is not None
     assert tool_trace.tool_duration_ms >= 0
+    assert len(tool_trace.attempts) == 1
+    assert tool_trace.attempts[0].attempt_number == 1
+    assert tool_trace.attempts[0].status == "completed"
     assert tool_trace.status == "completed"
     assert final_trace.step_number == 2
     assert final_trace.decision_type == "final_answer"
@@ -272,5 +315,88 @@ def test_agent_runtime_normalizes_tool_timeout() -> None:
     assert timeout_trace.arguments == {"delay_seconds": 0.05}
     assert timeout_trace.result is None
     assert timeout_trace.tool_duration_ms is not None
+    assert len(timeout_trace.attempts) == 1
+    assert timeout_trace.attempts[0].status == "failed"
     assert timeout_trace.status == "failed"
     assert timeout_trace.error_code == "tool_timeout"
+
+
+def test_agent_runtime_records_retry_attempts_in_one_step() -> None:
+    provider = ScriptedDecisionProvider(
+        [
+            AgentToolCall(
+                tool_name="recovering_tool",
+                arguments={"text": "retry once"},
+            ),
+            AgentFinalAnswer(answer="Recovered from a transient failure."),
+        ]
+    )
+    registry = ToolRegistry()
+    tool = RecoveringTool()
+    registry.register(tool)
+    runtime = AgentRuntime(
+        registry,
+        provider,
+        tool_executor=ToolExecutor(
+            registry,
+            max_retries=1,
+            retry_delay_seconds=0,
+        ),
+    )
+
+    state = runtime.run(AgentRequest(query="Recover and answer."))
+
+    assert state.status == AgentRunStatus.COMPLETED
+    assert state.step_count == 2
+    assert tool.call_count == 2
+    assert len(state.observations) == 1
+    assert state.observations[0].step_number == 1
+    tool_trace = state.trace_steps[0]
+    assert tool_trace.step_number == 1
+    assert [attempt.attempt_number for attempt in tool_trace.attempts] == [
+        1,
+        2,
+    ]
+    assert [attempt.status for attempt in tool_trace.attempts] == [
+        "failed",
+        "completed",
+    ]
+    assert tool_trace.attempts[0].error_code == "temporary_unavailable"
+
+
+def test_agent_runtime_persists_finished_state_when_store_is_configured() -> None:
+    provider = ScriptedDecisionProvider(
+        [AgentFinalAnswer(answer="Persist this answer.")]
+    )
+    store = RecordingRunStore()
+    runtime = AgentRuntime(
+        build_registry(),
+        provider,
+        run_store=store,
+    )
+
+    state = runtime.run(AgentRequest(query="Finish and persist."))
+
+    assert state.status == AgentRunStatus.COMPLETED
+    assert state.persistence_status == "persisted"
+    assert state.persistence_error is None
+    assert store.saved_states == [state]
+    assert store.saved_states[0].finished_at is not None
+
+
+def test_agent_runtime_keeps_agent_outcome_when_persistence_fails() -> None:
+    provider = ScriptedDecisionProvider(
+        [AgentFinalAnswer(answer="Generated but not persisted.")]
+    )
+    runtime = AgentRuntime(
+        build_registry(),
+        provider,
+        run_store=FailingRunStore(),
+    )
+
+    state = runtime.run(AgentRequest(query="Finish without storage."))
+
+    assert state.status == AgentRunStatus.COMPLETED
+    assert state.final_answer == "Generated but not persisted."
+    assert state.persistence_status == "failed"
+    assert state.persistence_error == "Unable to persist the Agent Run."

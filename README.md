@@ -29,6 +29,8 @@ Text-to-SQL、RAG与数据诊断工具，生成带数据证据和文档引用的
 - [x] Agent决策/State契约与最小循环单元测试
 - [x] Agent API装配与SQL/RAG联合路径隔离测试
 - [x] Agent Run内存基础Trace与正常/失败路径验证
+- [x] 基于结构化`retryable`结果的有限Tool重试与Attempt Trace
+- [x] Agent Run三层Trace持久化与真实PostgreSQL写入/回读验证
 - [ ] 安全Text-to-SQL
 - [ ] 可控Agent工作流
 - [ ] 评估与可观测性
@@ -98,6 +100,10 @@ get_product_risk
 search_policy
 ```
 
+`POST /agent/runs`结束后会在一个PostgreSQL事务中保存Run、Step和Attempt三层
+Trace。Agent执行状态与持久化状态分别返回；落库失败时API返回503，但保留真实的
+Agent执行结果。首次使用前需要执行`sql/003_agent_run_tracing.sql`。
+
 该工具使用Pydantic校验输入和输出，将数据库查询结果统一为
 `success`、`not_found`或`error`状态，可同时供FastAPI接口和后续Agent
 Runtime调用。它只执行预先定义的只读查询，不允许调用方提交任意SQL。
@@ -127,7 +133,10 @@ Repository之前直接校验失败。
 调用；ToolExecutor为单次Tool调用设置30秒等待上限并将超时归一化为
 `tool_timeout`。每次Run响应还会返回UTC起止时间、总耗时和逐步结构化Trace，记录
 决策类型、Tool输入/结果、决策与Tool耗时、步骤状态和错误码。当前Trace仅保存在
-内存响应中，尚未脱敏、持久化或采集Token/成本；有限重试也尚未加入。
+内存响应中，尚未脱敏、持久化或采集Token/成本。ToolExecutor只对Tool明确返回
+`retryable=true`的临时故障额外重试1次，并在同一个Step下记录每次Attempt；未知
+Tool、参数错误、无结果和当前线程等待超时不会自动重试。两次Attempt之间默认等待
+0.1秒，避免立即重复请求刚发生故障的依赖。
 
 普通单元与API隔离测试（默认不连接真实数据库）：
 

@@ -5,13 +5,16 @@ from app.agent.contracts import (
     AgentDecisionProvider,
     AgentFinalAnswer,
     AgentObservation,
+    AgentPersistenceStatus,
     AgentRequest,
     AgentRunState,
     AgentRunStatus,
+    AgentTraceAttempt,
     AgentTraceStep,
     AgentToolCall,
 )
 from app.agent.grounding import validate_policy_citations
+from app.agent.persistence import AgentRunPersistenceError, AgentRunStore
 from app.tools.executor import ToolExecutor, ToolTimeoutError
 from app.tools.registry import ToolRegistry
 
@@ -25,6 +28,7 @@ class AgentRuntime:
         decision_provider: AgentDecisionProvider,
         max_steps: int = 4,
         tool_executor: ToolExecutor | None = None,
+        run_store: AgentRunStore | None = None,
     ) -> None:
         if max_steps <= 0:
             raise ValueError("max_steps must be greater than zero.")
@@ -33,6 +37,7 @@ class AgentRuntime:
         self._decision_provider = decision_provider
         self._max_steps = max_steps
         self._tool_executor = tool_executor or ToolExecutor(tool_registry)
+        self._run_store = run_store
 
     def run(self, request: AgentRequest) -> AgentRunState:
         """Run until the provider answers, a step limit is hit, or work fails."""
@@ -161,7 +166,7 @@ class AgentRuntime:
 
             tool_started = perf_counter()
             try:
-                tool_result = self._tool_executor.execute(
+                tool_outcome = self._tool_executor.execute(
                     decision.tool_name,
                     decision.arguments,
                 )
@@ -205,7 +210,18 @@ class AgentRuntime:
                 )
 
             tool_duration_ms = self._elapsed_ms(tool_started)
-            serialized_result = tool_result.model_dump(mode="json")
+            serialized_result = tool_outcome.result.model_dump(mode="json")
+            trace_attempts = [
+                AgentTraceAttempt(
+                    attempt_number=attempt.attempt_number,
+                    duration_ms=attempt.duration_ms,
+                    status=(
+                        "failed" if attempt.retryable else "completed"
+                    ),
+                    error_code=attempt.error_code,
+                )
+                for attempt in tool_outcome.attempts
+            ]
 
             # append() 是列表（list）对象的一个内置方法，作用是把一个新的observation“追加添加到列表的末尾
             state.observations.append(
@@ -226,6 +242,7 @@ class AgentRuntime:
                     result=serialized_result,
                     decision_duration_ms=decision_duration_ms,
                     tool_duration_ms=tool_duration_ms,
+                    attempts=trace_attempts,
                     status="completed",
                 )
             )
@@ -252,13 +269,22 @@ class AgentRuntime:
         tool_started: float,
         error_code: str,
     ) -> AgentTraceStep:
+        tool_duration_ms = cls._elapsed_ms(tool_started)
         return AgentTraceStep(
             step_number=state.step_count,
             decision_type="tool_call",
             tool_name=decision.tool_name,
             arguments=decision.arguments,
             decision_duration_ms=decision_duration_ms,
-            tool_duration_ms=cls._elapsed_ms(tool_started),
+            tool_duration_ms=tool_duration_ms,
+            attempts=[
+                AgentTraceAttempt(
+                    attempt_number=1,
+                    duration_ms=tool_duration_ms,
+                    status="failed",
+                    error_code=error_code,
+                )
+            ],
             status="failed",
             error_code=error_code,
         )
@@ -267,14 +293,21 @@ class AgentRuntime:
     def _elapsed_ms(started: float) -> float:
         return (perf_counter() - started) * 1000
 
-    @classmethod
     def _finish(
-        cls,
+        self,
         state: AgentRunState,
         run_started: float,
     ) -> AgentRunState:
         state.finished_at = datetime.now(timezone.utc)
-        state.duration_ms = cls._elapsed_ms(run_started)
+        state.duration_ms = self._elapsed_ms(run_started)
+        if self._run_store is not None:
+            try:
+                self._run_store.save(state)
+            except AgentRunPersistenceError:
+                state.persistence_status = AgentPersistenceStatus.FAILED
+                state.persistence_error = "Unable to persist the Agent Run."
+            else:
+                state.persistence_status = AgentPersistenceStatus.PERSISTED
         return state
 
     @staticmethod

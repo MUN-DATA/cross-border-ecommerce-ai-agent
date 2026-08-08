@@ -197,7 +197,9 @@ FastAPI、脚本决策Provider、真实Registry和Mock外部依赖的隔离测�
 ```
 
 当前最小Runtime已限制最大决策步数，阻止同一Run内Tool名称与参数完全相同的
-重复调用，并通过ToolExecutor限制单Tool等待时间；有限重试和成本预算尚未实现。
+重复调用，并通过ToolExecutor限制单Tool等待时间。Executor只对结构化结果中明确
+声明`retryable=true`的临时故障额外重试1次；同一个Agent决策保持同一Step，每次
+执行记录为独立Attempt，重试前默认固定等待0.1秒。成本预算尚未实现。
 
 OpenAIAgentDecisionProvider：只做决策，不执行数据库/RAG
 
@@ -228,6 +230,12 @@ State 记录一次任务当前进行到哪里；Memory 保存过去哪些信息�
 
 Retry 是有限重试；Error Recovery 还包括改参数、换工具、降级、追问或终止。
 
+当前最小重试边界：`database_unavailable`和`retrieval_unavailable`等Tool明确标记的
+临时错误可重试；`not_found`、`no_results`、参数错误、未知Tool和线程等待超时不
+自动重试。一次Provider决策对应一个Step，Executor对该决策的每次执行对应一个
+Attempt。当前只验证了“临时失败后同参数重试成功”和“达到上限停止”，尚未实现
+指数退避、随机抖动、换Tool、改参数或降级回答。
+
 ## 6. Logging、Tracing 与 Evaluation
 
 - Logging 记录离散事件；
@@ -239,7 +247,13 @@ Retry 是有限重试；Error Recovery 还包括改参数、换工具、降级�
 `run_id`、UTC起止时间、总耗时和最终状态；Step级包含决策类型、Tool名称与参数、
 结果、决策耗时、Tool耗时、步骤状态和错误码。它已覆盖正常完成、Provider失败和
 Tool超时等路径，但仍是进程内数据；参数脱敏、Token/成本、重试次数、数据库持久化
-和跨服务Trace传播尚未实现。
+和跨服务Trace传播尚未实现。Tool调用Step现在还会保存Attempt列表，用于区分同一
+决策下的首次执行与有限重试。
+
+持久化状态与Agent执行状态分开：`status`回答任务本身是否完成，
+`persistence_status`回答终态State是否可靠写入长期存储。Runtime只依赖
+`AgentRunStore`协议；保存失败时保留原始Agent结果并标记持久化失败，API可返回503，
+避免把“推理失败”和“数据库写入失败”混成一个错误。
 
 ## 7. 后端与基础设施
 
