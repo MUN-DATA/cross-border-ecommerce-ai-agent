@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ecommerce_agent
+      POSTGRES_USER: ecommerce_agent
+      POSTGRES_PASSWORD: ecommerce_agent_local
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/001_init_schema.sql:/docker-entrypoint-initdb.d/001_init_schema.sql:ro
+      - ./sql/002_seed_data.sql:/docker-entrypoint-initdb.d/002_seed_data.sql:ro
+      - ./sql/003_agent_run_tracing.sql:/docker-entrypoint-initdb.d/003_agent_run_tracing.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecommerce_agent -d ecommerce_agent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://ecommerce_agent:ecommerce_agent_local@db:5432/ecommerce_agent
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_AGENT_MODEL: ${OPENAI_AGENT_MODEL:-gpt-5.6-luna}
+      OPENAI_GENERATION_MODEL: ${OPENAI_GENERATION_MODEL:-gpt-5.6-luna}
+    ports:
+      - "8000:8000"
+    volumes:
+      - fastembed_cache:/tmp/fastembed_cache
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  fastembed_cache:

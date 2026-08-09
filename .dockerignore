@@ -1,0 +1,15 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.pytest_cache
+__pycache__
+*.py[cod]
+*.log
+.DS_Store
+AGENTS.private.md
+docs
+sql
+tests
+data/evaluation/reports

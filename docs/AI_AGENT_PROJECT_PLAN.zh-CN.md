@@ -3,7 +3,7 @@
 > 主要场景：跨境电商运营分析  
 > 目标岗位：中大厂 AI 应用 / Agent-RAG / AI 后端 / 数据 Agent  
 > 文档状态：活文档  
-> 最后更新：2026-08-08
+> 最后更新：2026-08-09
 
 ## 1. 项目目标
 
@@ -217,6 +217,8 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 | 基础 Tracing | Verified（Runtime单元测试 + API隔离测试） | Run起止/总耗时与逐步决策、Tool输入结果、耗时、状态、错误码；仅内存返回，尚未脱敏、持久化或采集Token/成本 |
 | Agent Run持久化 | Verified（隔离测试 + 真实PostgreSQL集成） | 三层SQL迁移、单事务Repository、Store协议、Runtime/API装配已完成；真实验证1个Run、2个Step、2个Attempt写入与JSONB回读并清理；尚无历史查询API、脱敏和保留策略 |
 | Agent任务 Evaluation v1 | Verified（单元测试 + 真实固定基线） | 3条合成固定任务真实运行3/3通过，完成率、Tool选择/参数和引用指标均为1.0；仅证明当前模型/Prompt/数据配置下的小型基线，不代表真实用户准确率或重复运行稳定性 |
+| Docker Compose 本地运行配置 | Verified（本地Compose集成冒烟） | Apple Silicon Docker Desktop真实构建通过；API/PostgreSQL均healthy，非root API进程、3个初始化SQL、数据库健康检查和商品风险真实HTTP查询已验证；不等于生产部署、真实OpenAI容器链路或多架构验证 |
+| README / Demo 收尾 | In Progress | 已纠正能力边界并加入Docker、本地运行、Demo、测试与已知限制；Docker基础Demo已验证，待最终复核 |
 | Agentic RAG | Deferred | 等阶段 3–4 |
 | Redis / Codebase Tool | Deferred | 等主链路稳定 |
 
