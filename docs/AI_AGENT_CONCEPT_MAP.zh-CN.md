@@ -243,6 +243,13 @@ Attempt。当前只验证了“临时失败后同参数重试成功”和“达�
 - 在线 Evaluation Telemetry 在产品 Harness 中采集延迟、成本、错误和执行结果；
 - 离线 Evaluation Harness 使用固定任务集批量运行、记录轨迹、打分、回归比较并生成报告。
 
+当前Agent Evaluation v1将固定Case中的期望与`AgentRunState.trace_steps`比较：
+Run是否完成、Tool集合是否一致、关键参数是否匹配、最终答案是否包含要求的政策
+`chunk_id`。默认不强制彼此独立Tool的先后顺序；只有Case明确声明存在顺序依赖时才
+按序评分。这些指标按Case聚合，属于确定性回归评分；它们不等于答案语义质量、逐句
+事实支持或真实用户满意度。首个真实OpenAI固定基线已运行3题并全部通过，但样本过小，
+不能外推为真实用户任务准确率或“Agent准确率100%”。
+
 当前最小基础Trace由`AgentRuntime`采集，并随`AgentRunState`返回：Run级包含
 `run_id`、UTC起止时间、总耗时和最终状态；Step级包含决策类型、Tool名称与参数、
 结果、决策耗时、Tool耗时、步骤状态和错误码。它已覆盖正常完成、Provider失败和

@@ -1270,3 +1270,75 @@ Repository、Runtime与API持久化目标测试：33 passed, 1 warning
 - 当前Schema允许保存完整query、arguments、result和final_answer，生产使用前需要确定
   脱敏、截断和保留期限；
 - 下一阶段进入Agent任务Evaluation；历史Run查询API、脱敏和保留策略作为持久化增强。
+
+## Day 24：Agent任务Evaluation v1确定性评分地基
+
+### 本次增量目标
+
+从“Agent能运行”推进到“可以用固定标准判断Agent是否按预期完成任务”，先建立不依赖
+LLM主观裁判的Trace评分与批量执行结构。
+
+### 已完成
+
+- 新增3条固定Agent任务，覆盖SQL、RAG和SQL+RAG联合Tool选择；
+- `ExpectedToolCall`声明期望Tool及必须匹配的参数和值或必须存在的参数名；
+- 默认将独立Tool按集合评分，不强制SQL/RAG顺序；Case可用`tool_order_matters`显式
+  声明真实顺序依赖，避免把合理轨迹误判为失败；
+- `evaluate_agent_run()`读取Trace并评分Run完成、Tool选择、Tool参数和政策引用；
+- `build_agent_evaluation_report()`按Case聚合任务通过率、完成率、Tool选择准确率、
+  参数准确率和引用准确率；
+- `AgentRunner`协议隔离批量评估与具体Runtime，`run_agent_evaluation()`逐题执行并汇总；
+- 新增显式真实运行脚本，默认测试不调用OpenAI、不产生费用；
+- 测试覆盖全部通过、参数/引用失败、指标聚合、固定数据加载、空输入和逐题执行。
+
+### 当前数据流
+
+```text
+固定AgentEvaluationCase
+→ AgentRunner.run(query)
+→ AgentRunState + Trace
+→ 确定性评分器比较期望与实际
+→ AgentEvaluationCaseResult
+→ 聚合AgentEvaluationReport
+```
+
+### 验收结果
+
+```text
+Agent Evaluation目标测试：9 passed
+默认全量测试：94 passed, 6 skipped, 1 warning
+```
+
+### 当前边界
+
+- Verified（单元测试）：固定任务加载、Trace评分、失败定位与批量聚合；
+- In Progress：真实OpenAI固定任务基线尚未运行，因此没有任务通过率实测值；
+- 当前Tool选择/参数/引用准确率均按Case计算，不是按单个Tool Call加权；
+- 当前只判断要求的`chunk_id`是否出现，不判断每句话是否被引用证据支持；
+- 下一步应先审查3条Case是否公平稳定，再显式运行真实基线并保存报告。
+
+### 真实基线（2026-08-09）
+
+修正脚本入口为模块方式后运行：
+
+```bash
+conda run -n ecommerce-agent python -m scripts.evaluate_agent_tasks
+```
+
+结果：
+
+```text
+3/3 Case通过
+task_pass_rate=1.0
+run_completion_rate=1.0
+tool_selection_accuracy=1.0
+tool_argument_accuracy=1.0
+policy_citation_accuracy=1.0
+```
+
+三个真实Run均成功持久化，单题耗时约5.36秒、5.31秒和7.25秒。版本化原始报告保存
+为`data/evaluation/reports/agent_task_baseline_2026-08-09.json`。
+
+准确结论：Verified（单元测试 + 3题真实固定基线）。所有1.0指标只适用于当前3条
+合成任务、当前模型与Prompt配置，不能表述为真实Agent准确率100%。尚未测量重复运行
+方差、答案逐句有依据性、大规模任务或真实用户质量。

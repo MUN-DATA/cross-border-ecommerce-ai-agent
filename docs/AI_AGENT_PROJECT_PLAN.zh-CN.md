@@ -216,7 +216,7 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 | 有限 Tool 重试 | Verified（单元测试） | `retryable=true`时最多额外尝试1次，重试前固定等待0.1秒，同一Step记录多个Attempt；验证临时失败后恢复、达到上限停止、不可重试结果不重复；线程超时不自动重试 |
 | 基础 Tracing | Verified（Runtime单元测试 + API隔离测试） | Run起止/总耗时与逐步决策、Tool输入结果、耗时、状态、错误码；仅内存返回，尚未脱敏、持久化或采集Token/成本 |
 | Agent Run持久化 | Verified（隔离测试 + 真实PostgreSQL集成） | 三层SQL迁移、单事务Repository、Store协议、Runtime/API装配已完成；真实验证1个Run、2个Step、2个Attempt写入与JSONB回读并清理；尚无历史查询API、脱敏和保留策略 |
-| Agent任务 Evaluation | Planned | 尚无固定多任务集、任务完成率或回归报告 |
+| Agent任务 Evaluation v1 | Verified（单元测试 + 真实固定基线） | 3条合成固定任务真实运行3/3通过，完成率、Tool选择/参数和引用指标均为1.0；仅证明当前模型/Prompt/数据配置下的小型基线，不代表真实用户准确率或重复运行稳定性 |
 | Agentic RAG | Deferred | 等阶段 3–4 |
 | Redis / Codebase Tool | Deferred | 等主链路稳定 |
 
@@ -226,7 +226,7 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 conda run -n ecommerce-agent python -m pytest -q -p no:cacheprovider
 ```
 
-默认测试结果：`85 passed, 6 skipped, 1 warning`。集成测试默认跳过，警告来自
+默认测试结果：`94 passed, 6 skipped, 1 warning`。集成测试默认跳过，警告来自
 FastAPI/Starlette TestClient弃用提示。
 
 真实PostgreSQL集成验证：
@@ -266,6 +266,17 @@ tests/integration/test_agent_run_persistence.py
 结果：`1 passed in 0.22s`。验证范围为Runtime经真实Repository向PostgreSQL写入
 1个Run、2个Step和2个Attempt，回读状态、中文JSONB参数与重试轨迹后级联清理；
 不等于高并发、长期数据保留或故障注入下的数据库可靠性验证。
+
+真实Agent任务Evaluation基线（2026-08-09）：
+
+```bash
+conda run -n ecommerce-agent python -m scripts.evaluate_agent_tasks
+```
+
+结果：3条固定合成任务全部通过，Run完成率、Tool选择准确率、Tool参数准确率、政策
+引用准确率和任务通过率均为1.0；3个Run均已持久化。报告见
+`data/evaluation/reports/agent_task_baseline_2026-08-09.json`。该结果不证明真实用户任务
+准确率、答案逐句有依据性、并发性能或多次运行方差。
 
 ## 7. JD 能力—项目证据映射
 

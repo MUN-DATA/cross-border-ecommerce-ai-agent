@@ -31,6 +31,7 @@ Text-to-SQL、RAG与数据诊断工具，生成带数据证据和文档引用的
 - [x] Agent Run内存基础Trace与正常/失败路径验证
 - [x] 基于结构化`retryable`结果的有限Tool重试与Attempt Trace
 - [x] Agent Run三层Trace持久化与真实PostgreSQL写入/回读验证
+- [x] Agent固定任务集、确定性Trace评分器与离线批量Runner
 - [ ] 安全Text-to-SQL
 - [ ] 可控Agent工作流
 - [ ] 评估与可观测性
@@ -103,6 +104,12 @@ search_policy
 `POST /agent/runs`结束后会在一个PostgreSQL事务中保存Run、Step和Attempt三层
 Trace。Agent执行状态与持久化状态分别返回；落库失败时API返回503，但保留真实的
 Agent执行结果。首次使用前需要执行`sql/003_agent_run_tracing.sql`。
+
+Agent Evaluation v1使用`data/evaluation/agent_task_cases.json`中的3条固定任务，
+按Trace确定性检查Run完成、Tool顺序、关键参数和政策引用。可通过
+`python -m scripts.evaluate_agent_tasks`显式运行真实配置；该命令会调用OpenAI并产生
+费用。首个3题真实基线为3/3通过，分项指标均为1.0；结果仅适用于当前合成固定集，
+报告见`data/evaluation/reports/agent_task_baseline_2026-08-09.json`。
 
 该工具使用Pydantic校验输入和输出，将数据库查询结果统一为
 `success`、`not_found`或`error`状态，可同时供FastAPI接口和后续Agent

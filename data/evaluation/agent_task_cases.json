@@ -1,0 +1,43 @@
+[
+  {
+    "case_id": "product-risk",
+    "query": "分析商品2的经营风险。",
+    "expected_tool_calls": [
+      {
+        "tool_name": "get_product_risk",
+        "required_arguments": {"product_id": 2}
+      }
+    ],
+    "required_policy_chunk_ids": []
+  },
+  {
+    "case_id": "quality-policy",
+    "query": "商品无法开机时可以依据什么政策申请退款？",
+    "expected_tool_calls": [
+      {
+        "tool_name": "search_policy",
+        "required_argument_names": ["query"]
+      }
+    ],
+    "required_policy_chunk_ids": [
+      "marketplace-after-sales-v1#quality-defect"
+    ]
+  },
+  {
+    "case_id": "product-risk-with-policy",
+    "query": "分析商品2的风险，并结合商品质量退款政策给出建议。",
+    "expected_tool_calls": [
+      {
+        "tool_name": "get_product_risk",
+        "required_arguments": {"product_id": 2}
+      },
+      {
+        "tool_name": "search_policy",
+        "required_argument_names": ["query"]
+      }
+    ],
+    "required_policy_chunk_ids": [
+      "marketplace-after-sales-v1#quality-defect"
+    ]
+  }
+]
