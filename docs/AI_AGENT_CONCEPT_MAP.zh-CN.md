@@ -2,7 +2,7 @@
 
 > 用途：理解项目中各技术的边界和关系  
 > 原则：先理解数据流，再学习框架 API  
-> 最后更新：2026-07-28
+> 最后更新：2026-08-10
 
 ## 1. 最小技术地图
 
@@ -158,7 +158,8 @@ Agent 根据任务动态选择下一步。Agent Loop 是：
 的SQL + RAG联合任务为例。当前Runtime已完成OpenAI决策Provider实现，并通过
 FastAPI、脚本决策Provider、真实Registry和Mock外部依赖的隔离测试验证
 “决策 → SQL Tool → Observation → RAG Tool → Observation → 完成”链路；
-真实OpenAI决策与真实数据库、Embedding同时参与的端到端路径尚未验证。
+真实OpenAI决策、PostgreSQL与Embedding同时参与的固定联合任务也已通过显式集成测试，
+但该边界不等于多任务稳定性、大规模真实数据质量或生产HTTP端到端验证。
 实际运行时，Tool的选择和顺序应由Agent动态决定，不固定为SQL → RAG。
 
 #### 本项目Agent Loop目标数据流（SQL + RAG联合任务示例）
@@ -253,9 +254,9 @@ Run是否完成、Tool集合是否一致、关键参数是否匹配、最终答�
 当前最小基础Trace由`AgentRuntime`采集，并随`AgentRunState`返回：Run级包含
 `run_id`、UTC起止时间、总耗时和最终状态；Step级包含决策类型、Tool名称与参数、
 结果、决策耗时、Tool耗时、步骤状态和错误码。它已覆盖正常完成、Provider失败和
-Tool超时等路径，但仍是进程内数据；参数脱敏、Token/成本、重试次数、数据库持久化
-和跨服务Trace传播尚未实现。Tool调用Step现在还会保存Attempt列表，用于区分同一
-决策下的首次执行与有限重试。
+Tool超时等路径；Tool调用Step还会保存Attempt列表，用于区分同一决策下的首次执行
+与有限重试。终态Run/Step/Attempt已可通过`AgentRunStore`持久化到PostgreSQL，
+但参数脱敏、Token/成本、保留策略、历史查询API和跨服务Trace传播尚未实现。
 
 持久化状态与Agent执行状态分开：`status`回答任务本身是否完成，
 `persistence_status`回答终态State是否可靠写入长期存储。Runtime只依赖
