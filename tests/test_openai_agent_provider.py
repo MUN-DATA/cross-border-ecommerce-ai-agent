@@ -50,7 +50,12 @@ def test_openai_agent_provider_returns_tool_call() -> None:
         model_name="test-model",
         client=client,
     )
-    state = AgentRunState(request=AgentRequest(query="分析商品 1"))
+    state = AgentRunState(
+        request=AgentRequest(
+            query="分析商品 1",
+            as_of_date="2026-08-14",
+        )
+    )
 
     decision = provider.decide(state, [build_tool_definition()])
 
@@ -66,6 +71,8 @@ def test_openai_agent_provider_returns_tool_call() -> None:
     assert request["max_output_tokens"] == DEFAULT_AGENT_MAX_OUTPUT_TOKENS
     assert request["tools"][0]["name"] == "get_product_risk"
     assert request["tools"][0]["strict"] is False
+    model_input = json.loads(request["input"])
+    assert model_input["as_of_date"] == "2026-08-14"
 
 
 def test_openai_agent_provider_sends_observations_and_returns_answer() -> None:

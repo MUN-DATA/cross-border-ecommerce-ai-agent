@@ -1,6 +1,7 @@
+from datetime import date
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # 政策文档中的一个章节
 class PolicySection(BaseModel):
@@ -21,7 +22,20 @@ class PolicyDocument(BaseModel):
     document_id: str = Field(min_length=1)
     title: str = Field(min_length=1)
     source: str = Field(min_length=1)
+    platform: str = Field(min_length=1)
+    policy_version: str = Field(min_length=1)
+    effective_from: date
+    effective_to: date | None = None
     sections: list[PolicySection] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_effective_period(self) -> "PolicyDocument":
+        if (
+            self.effective_to is not None
+            and self.effective_to < self.effective_from
+        ):
+            raise ValueError("effective_to must not precede effective_from")
+        return self
 
 # 真正准备进入检索索引的最小文本单元
 class PolicyChunk(BaseModel):
@@ -35,6 +49,15 @@ class PolicyChunk(BaseModel):
     section: str
     content: str
     source: str
+    platform: str
+    policy_version: str
+    effective_from: date
+    effective_to: date | None = None
+
+    def is_effective_on(self, as_of_date: date) -> bool:
+        return self.effective_from <= as_of_date and (
+            self.effective_to is None or as_of_date <= self.effective_to
+        )
 
 
 def load_policy_document(path: Path) -> PolicyDocument:
@@ -61,6 +84,10 @@ def chunk_policy_document(document: PolicyDocument) -> list[PolicyChunk]:
             section=section.heading,
             content=section.content,
             source=document.source,
+            platform=document.platform,
+            policy_version=document.policy_version,
+            effective_from=document.effective_from,
+            effective_to=document.effective_to,
         )
         for section in document.sections
     ]

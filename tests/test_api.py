@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from decimal import Decimal
 from typing import Iterator
 
@@ -27,6 +28,16 @@ from app.tools.policy_search import (  # noqa: E402
 from app.tools.product_risk import (  # noqa: E402
     ProductRiskMetrics,
     ProductRiskToolResult,
+)
+from app.tools.product_operations import (  # noqa: E402
+    ProductOperationsAnalysis,
+    ProductOperationsPeriod,
+    ProductOperationsRefundReason,
+    ProductOperationsRefundReasonEvidence,
+    ProductOperationsScope,
+    ProductOperationsToolResult,
+    ProductOperationsTrend,
+    ProductOperationsTrendEvidence,
 )
 from app.rag.policy_answering import (  # noqa: E402
     PolicyCitation,
@@ -106,13 +117,14 @@ def test_list_tools_returns_registered_tool_definition() -> None:
 
     assert response.status_code == 200
     definitions = response.json()
-    assert len(definitions) == 2
+    assert len(definitions) == 3
     definitions_by_name = {
         definition["name"]: definition
         for definition in definitions
     }
     assert set(definitions_by_name) == {
         "get_product_risk",
+        "analyze_product_operations",
         "search_policy",
     }
     assert definitions_by_name["get_product_risk"]["input_schema"][
@@ -123,6 +135,9 @@ def test_list_tools_returns_registered_tool_definition() -> None:
     assert definitions_by_name["search_policy"]["input_schema"][
         "properties"
     ]["top_k"]["maximum"] == 10
+    assert definitions_by_name["analyze_product_operations"]["input_schema"][
+        "properties"
+    ]["window_days"]["const"] == 30
 
 
 def test_agent_run_executes_sql_and_rag_tools_then_answers(
@@ -134,10 +149,14 @@ def test_agent_run_executes_sql_and_rag_tools_then_answers(
                 tool_name="get_product_risk",
                 arguments={"product_id": 2},
             ),
-            AgentToolCall(
-                tool_name="search_policy",
-                arguments={"query": "商品退款售后政策", "top_k": 1},
-            ),
+                AgentToolCall(
+                    tool_name="search_policy",
+                    arguments={
+                        "query": "商品退款售后政策",
+                        "top_k": 1,
+                        "as_of_date": "2026-08-14",
+                    },
+                ),
             AgentFinalAnswer(
                 answer="商品退款率较高，应结合售后政策处理。[policy#refund]"
             ),
@@ -181,6 +200,10 @@ def test_agent_run_executes_sql_and_rag_tools_then_answers(
                     section="退款处理",
                     content="符合条件的订单可以申请退款。",
                     source="test-policy",
+                    platform="test-marketplace",
+                    policy_version="1.0",
+                    effective_from=date(2026, 1, 1),
+                    effective_to=None,
                     score=0.91,
                 )
             ],
@@ -189,7 +212,10 @@ def test_agent_run_executes_sql_and_rag_tools_then_answers(
 
     response = client.post(
         "/agent/runs",
-        json={"query": "分析商品 2 的风险并结合售后政策给出建议"},
+        json={
+            "query": "分析商品 2 的风险并结合售后政策给出建议",
+            "as_of_date": "2026-08-14",
+        },
     )
 
     assert response.status_code == 200
@@ -215,6 +241,164 @@ def test_agent_run_executes_sql_and_rag_tools_then_answers(
     assert body["trace_steps"][0]["tool_name"] == "get_product_risk"
     assert body["trace_steps"][1]["tool_name"] == "search_policy"
     assert body["trace_steps"][2]["status"] == "completed"
+
+
+def test_agent_run_executes_v2_operations_and_policy_tools(
+    monkeypatch,
+) -> None:
+    analysis_date = date(2026, 8, 14)
+    current_period = ProductOperationsPeriod(
+        start_date=date(2026, 7, 16),
+        end_date=analysis_date,
+        eligible_order_line_count=10,
+        refund_request_line_count=4,
+        refund_request_line_rate_percent=Decimal("40.00"),
+    )
+    previous_period = ProductOperationsPeriod(
+        start_date=date(2026, 6, 16),
+        end_date=date(2026, 7, 15),
+        eligible_order_line_count=10,
+        refund_request_line_count=1,
+        refund_request_line_rate_percent=Decimal("10.00"),
+    )
+    trend = ProductOperationsTrend(
+        direction="increased",
+        rate_change_percentage_points=Decimal("30.00"),
+    )
+    metric_evidence_id = (
+        "data:product-operations:SKU-001:2026-08-14:trend"
+    )
+    reason_evidence_id = (
+        "data:product-operations:SKU-001:2026-08-14:"
+        "refund-reason:audio_dropout"
+    )
+    provider = ScriptedAgentDecisionProvider(
+        [
+            AgentToolCall(
+                tool_name="analyze_product_operations",
+                arguments={
+                    "sku": "SKU-001",
+                    "window_days": 30,
+                    "as_of_date": "2026-08-14",
+                },
+            ),
+            AgentToolCall(
+                tool_name="search_policy",
+                arguments={
+                    "query": "商品质量问题如何申请退款",
+                    "top_k": 1,
+                    "as_of_date": "2026-08-14",
+                },
+            ),
+            AgentFinalAnswer(
+                answer=(
+                    "[结论]退款申请率上升30个百分点。"
+                    f"[{metric_evidence_id}]\n"
+                    "[关联信号]断连是主要退款原因。"
+                    f"[{reason_evidence_id}]\n"
+                    "[政策依据]质量问题可按政策申请退款。"
+                    "[policy#quality]\n"
+                    "[运营建议]优先检查异常批次。\n"
+                    "[限制]同期信号不能证明因果。"
+                )
+            ),
+        ]
+    )
+    monkeypatch.setattr(
+        main_module,
+        "agent_runtime",
+        AgentRuntime(main_module.tool_registry, provider),
+    )
+    monkeypatch.setattr(
+        main_module.product_operations_tool,
+        "run",
+        lambda _tool_input: ProductOperationsToolResult(
+            status="success",
+            evidence_quality="sufficient",
+            data=ProductOperationsAnalysis(
+                scope=ProductOperationsScope(
+                    sku="SKU-001",
+                    product_name="无线蓝牙耳机",
+                    timezone="Asia/Shanghai",
+                    as_of_date=analysis_date,
+                    window_days=30,
+                ),
+                current_period=current_period,
+                previous_period=previous_period,
+                trend=trend,
+                refund_reason_breakdown=[
+                    ProductOperationsRefundReason(
+                        reason="audio_dropout",
+                        refund_record_count=3,
+                        share_percent=Decimal("75.00"),
+                    )
+                ],
+                negative_review_evidence=[],
+            ),
+            evidence=[
+                ProductOperationsTrendEvidence(
+                    evidence_id=metric_evidence_id,
+                    sku="SKU-001",
+                    as_of_date=analysis_date,
+                    current_period=current_period,
+                    previous_period=previous_period,
+                    trend=trend,
+                ),
+                ProductOperationsRefundReasonEvidence(
+                    evidence_id=reason_evidence_id,
+                    sku="SKU-001",
+                    as_of_date=analysis_date,
+                    period_start_date=current_period.start_date,
+                    period_end_date=current_period.end_date,
+                    reason="audio_dropout",
+                    refund_record_count=3,
+                    share_percent=Decimal("75.00"),
+                ),
+            ],
+        ),
+    )
+    monkeypatch.setattr(
+        main_module.policy_search_tool,
+        "run",
+        lambda _tool_input: PolicySearchToolResult(
+            status="success",
+            matches=[
+                PolicyEvidence(
+                    chunk_id="policy#quality",
+                    document_id="policy-v1",
+                    title="平台售后政策",
+                    section="商品质量问题",
+                    content="符合条件的订单可以申请退款。",
+                    source="test-policy",
+                    platform="test-marketplace",
+                    policy_version="1.0",
+                    effective_from=date(2026, 1, 1),
+                    effective_to=None,
+                    score=0.91,
+                )
+            ],
+        ),
+    )
+
+    response = client.post(
+        "/agent/runs",
+        json={
+            "query": "分析SKU-001退款异常并结合政策给建议",
+            "as_of_date": "2026-08-14",
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "completed"
+    assert [item["tool_name"] for item in body["observations"]] == [
+        "analyze_product_operations",
+        "search_policy",
+    ]
+    assert body["observations"][0]["result"]["evidence"][0][
+        "evidence_id"
+    ] == metric_evidence_id
+    assert metric_evidence_id in body["final_answer"]
 
 
 def test_agent_run_returns_503_when_decision_provider_is_unavailable(
@@ -318,6 +502,10 @@ def test_policy_answer_endpoint_returns_cited_answer(monkeypatch) -> None:
                     title="售后政策",
                     section="商品质量问题",
                     source="test-policy",
+                    platform="test-marketplace",
+                    policy_version="1.0",
+                    effective_from=date(2026, 1, 1),
+                    effective_to=None,
                 )
             ],
         ),

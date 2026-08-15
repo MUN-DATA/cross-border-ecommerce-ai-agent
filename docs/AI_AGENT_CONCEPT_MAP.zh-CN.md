@@ -217,8 +217,10 @@ ToolRegistry：只负责查找和执行 Tool，不负责推理
 
 AgentRuntime：负责循环调度，把决策和执行连接起来
 
-Agent Grounding校验：如果`search_policy`返回证据，最终答案必须引用本次
-Observation中的真实`chunk_id`；漏引或引用未检索ID时不得标记为完成。
+Agent Grounding校验：`analyze_product_operations`返回确定性数据证据 ID，
+`search_policy`只返回分析日期有效的政策`chunk_id`。最终答案只能引用本次 Run 的
+Observation；趋势必须引用指标证据，证据充分时至少引用一条原因或评论证据，政策主张
+必须引用实际检索 Chunk。漏引、伪造、跨日期调用或缺少固定答案结构时不得标记为完成。
 
 ## 5. Runtime、Harness、State 与 Memory
 

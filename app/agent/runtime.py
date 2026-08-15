@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from time import perf_counter
 
 from app.agent.contracts import (
@@ -13,7 +13,7 @@ from app.agent.contracts import (
     AgentTraceStep,
     AgentToolCall,
 )
-from app.agent.grounding import validate_policy_citations
+from app.agent.grounding import validate_final_answer
 from app.agent.persistence import AgentRunPersistenceError, AgentRunStore
 from app.tools.executor import ToolExecutor, ToolTimeoutError
 from app.tools.registry import ToolRegistry
@@ -75,7 +75,7 @@ class AgentRuntime:
             # 判断是当前的decision是不是最终的final answer
             if isinstance(decision, AgentFinalAnswer):
                 try:
-                    validate_policy_citations(
+                    validate_final_answer(
                         decision.answer,
                         state.observations,
                     )
@@ -95,8 +95,8 @@ class AgentRuntime:
                             state,
                             error_code="invalid_final_answer",
                             message=(
-                                "Final answer did not cite retrieved "
-                                "policy evidence correctly."
+                                "Final answer did not cite observed "
+                                "data or policy evidence correctly."
                             ),
                         ),
                         run_started,
@@ -156,6 +156,30 @@ class AgentRuntime:
                         message=(
                             "Agent repeated an identical tool call "
                             "within the same run."
+                        ),
+                    ),
+                    run_started,
+                )
+
+            if not self._uses_run_analysis_date(decision, state):
+                state.trace_steps.append(
+                    AgentTraceStep(
+                        step_number=state.step_count,
+                        decision_type="tool_call",
+                        tool_name=decision.tool_name,
+                        arguments=decision.arguments,
+                        decision_duration_ms=decision_duration_ms,
+                        status="failed",
+                        error_code="invalid_tool_time_scope",
+                    )
+                )
+                return self._finish(
+                    self._fail(
+                        state,
+                        error_code="invalid_tool_time_scope",
+                        message=(
+                            "Time-sensitive tools must use the Agent Run "
+                            "analysis date."
                         ),
                     ),
                     run_started,
@@ -288,6 +312,21 @@ class AgentRuntime:
             status="failed",
             error_code=error_code,
         )
+
+    @staticmethod
+    def _uses_run_analysis_date(
+        decision: AgentToolCall,
+        state: AgentRunState,
+    ) -> bool:
+        if decision.tool_name not in {
+            "analyze_product_operations",
+            "search_policy",
+        }:
+            return True
+        argument_date = decision.arguments.get("as_of_date")
+        if isinstance(argument_date, date):
+            argument_date = argument_date.isoformat()
+        return argument_date == state.request.as_of_date.isoformat()
 
     @staticmethod
     def _elapsed_ms(started: float) -> float:

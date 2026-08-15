@@ -1,3 +1,4 @@
+from datetime import date
 from unittest.mock import Mock
 
 from app.rag.policy_answering import (
@@ -19,6 +20,7 @@ class FixedPolicyBackend:
         query: str,
         top_k: int = 3,
         min_score: float = 0.0,
+        as_of_date: date | None = None,
     ) -> list[PolicySearchMatch]:
         return [
             match
@@ -36,6 +38,9 @@ def build_registry(score: float = 0.9) -> ToolRegistry:
             section="商品质量问题",
             content="商品破损时可以申请退款。",
             source="test-policy",
+            platform="test-marketplace",
+            policy_version="1.0",
+            effective_from=date(2026, 1, 1),
         ),
         score=score,
     )
@@ -55,7 +60,10 @@ def test_policy_rag_service_returns_grounded_answer_and_citation() -> None:
     )
 
     result = service.answer(
-        PolicyRAGRequest(query="商品破损了怎么办？")
+        PolicyRAGRequest(
+            query="商品破损了怎么办？",
+            as_of_date=date(2026, 8, 14),
+        )
     )
 
     assert result.status == "success"
@@ -71,7 +79,10 @@ def test_policy_rag_service_skips_generation_without_evidence() -> None:
     )
 
     result = service.answer(
-        PolicyRAGRequest(query="平台佣金比例是多少？")
+        PolicyRAGRequest(
+            query="平台佣金比例是多少？",
+            as_of_date=date(2026, 8, 14),
+        )
     )
 
     assert result.status == "no_evidence"
@@ -88,7 +99,10 @@ def test_policy_rag_service_normalizes_generation_error() -> None:
     )
 
     result = service.answer(
-        PolicyRAGRequest(query="商品破损了怎么办？")
+        PolicyRAGRequest(
+            query="商品破损了怎么办？",
+            as_of_date=date(2026, 8, 14),
+        )
     )
 
     assert result.status == "error"
@@ -107,7 +121,10 @@ def test_policy_rag_service_rejects_fabricated_citation() -> None:
     )
 
     result = service.answer(
-        PolicyRAGRequest(query="商品破损了怎么办？")
+        PolicyRAGRequest(
+            query="商品破损了怎么办？",
+            as_of_date=date(2026, 8, 14),
+        )
     )
 
     assert result.status == "error"

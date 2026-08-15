@@ -1,0 +1,39 @@
+{
+  "evaluation_name": "product-operations-tool-baseline-v2",
+  "evaluated_date": "2026-08-14",
+  "verification_boundary": "unit tests plus isolated Registry-to-Tool-to-Repository-to-PostgreSQL 16",
+  "tool_name": "analyze_product_operations",
+  "truth_dataset": "data/evaluation/product_operations_truth_cases.json",
+  "verified_real_postgres_cases": [
+    {
+      "sku": "SKU-001",
+      "expected_status": "success",
+      "measured_current_rate_percent": "40.00",
+      "measured_change_percentage_points": "30.00"
+    },
+    {
+      "sku": "SKU-999",
+      "expected_status": "not_found",
+      "expected_error_code": "product_not_found"
+    },
+    {
+      "sku": "SKU-006",
+      "expected_status": "insufficient_data",
+      "expected_error_code": "insufficient_history",
+      "trend_suppressed": true
+    }
+  ],
+  "automated_test_evidence": {
+    "tool_unit_tests": "9 passed",
+    "repository_and_tool_focused_tests": "14 passed",
+    "default_suite": "108 passed, 7 skipped, 1 warning",
+    "repeatable_real_postgres_test": "tests/integration/test_postgres_product_operations_repository.py"
+  },
+  "result": "passed",
+  "boundaries": [
+    "The Tool is compatible with a standalone Tool Registry but is not registered in the application Agent runtime yet.",
+    "Data evidence IDs and Agent grounding validation remain future V2 work.",
+    "The as-of date is explicit; validation against a Runtime-resolved business date is not implemented in this Tool-only step.",
+    "All business records are synthetic portfolio data."
+  ]
+}

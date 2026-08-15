@@ -16,9 +16,11 @@ Trace 持久化与离线评估。
 
 - FastAPI API、Pydantic 请求/响应校验与统一错误边界；
 - PostgreSQL 业务模型、合成种子数据与受控只读商品风险查询；
-- Tool Base Protocol、Tool Registry、`get_product_risk` 与 `search_policy`；
+- Tool Base Protocol、Tool Registry、`get_product_risk`、
+  `analyze_product_operations` 与 `search_policy`；
 - 普通 RAG v1：中文 Embedding、向量检索、带来源回答和引用白名单校验；
-- Agent Runtime：最大步数、重复调用阻止、等待超时、有限重试和结构化 Trace；
+- Agent Runtime：动态工具选择、统一分析日期、最大步数、重复调用阻止、等待超时、
+  有限重试、数据/政策双 Grounding 和结构化 Trace；
 - Agent Run、Step、Attempt 三层 Trace 的 PostgreSQL 单事务持久化；
 - Agent Evaluation v1：固定任务集、确定性 Trace 评分和 JSON 报告。
 
@@ -26,7 +28,7 @@ Docker Compose 的 API + PostgreSQL 本地运行配置已通过真实构建与�
 两个容器健康、数据库初始化完成，API 健康检查、数据库连接和商品风险查询成功。
 该边界属于本地 Compose 验证，不等于生产部署验证。
 
-当前默认测试基线为 `94 passed, 6 skipped`。集成测试默认跳过，具体验证边界见
+当前默认测试基线为 `119 passed, 7 skipped, 1 warning`。集成测试默认跳过，具体验证边界见
 [项目总纲](docs/AI_AGENT_PROJECT_PLAN.zh-CN.md)。安全 Text-to-SQL、Agentic RAG、
 混合检索、驱动级硬超时、Trace 脱敏和生产部署仍未实现。
 
@@ -40,8 +42,9 @@ FastAPI
 Agent Runtime / Harness
   ├── Decision Provider
   ├── Tool Registry / Executor
-  │   ├── Controlled SQL Analytics Tool ──→ PostgreSQL
-  │   └── Policy RAG Tool ────────────────→ Local policy index
+  │   ├── Product Risk SQL Tool ──────────→ PostgreSQL
+  │   ├── Operations Investigation Tool ──→ PostgreSQL
+  │   └── Policy RAG Tool ────────────────→ Date-filtered policy index
   ├── Timeout / Retry / Grounding
   └── Run / Step / Attempt Trace ─────────→ PostgreSQL
   ↓
@@ -50,8 +53,8 @@ Grounded answer with data evidence and policy chunk citations
 Fixed task set ──→ Offline Evaluation Runner ──→ JSON report
 ```
 
-`get_product_risk` 只执行开发者预定义的只读查询，不接受任意 SQL；它属于
-Controlled SQL Analytics Tool，不是 Text-to-SQL。
+`get_product_risk` 与 `analyze_product_operations` 都只执行开发者预定义的只读查询，
+不接受任意 SQL；它们属于 Controlled SQL Analytics Tool，不是 Text-to-SQL。
 
 ## 快速开始：Docker Compose
 
@@ -68,7 +71,11 @@ docker compose ps
 
 1. `sql/001_init_schema.sql`：业务表、约束和索引；
 2. `sql/002_seed_data.sql`：合成演示数据；
-3. `sql/003_agent_run_tracing.sql`：Run、Step、Attempt Trace 表。
+3. `sql/003_agent_run_tracing.sql`：Run、Step、Attempt Trace 表；
+4. `sql/004_v2_operations_seed.sql`：V2 两个时间窗口的合成运营调查数据。
+
+`004` 已通过隔离 Compose 项目的空数据卷初始化与真实 PostgreSQL 只读查询验证；当前
+边界只证明 V2 种子 SQL 和手算真值，不等于 API + PostgreSQL 的完整 V2 冒烟。
 
 验证服务和数据库：
 
@@ -125,7 +132,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --reload
 ```
 
-本地模式需要 PostgreSQL 已创建并依次应用 `sql/001`、`002`、`003` 三个脚本。
+本地模式需要 PostgreSQL 已创建并依次应用 `sql/001`、`002`、`003`、`004` 四个脚本。
 
 ## API 与工具
 
@@ -144,9 +151,14 @@ POST /agent/runs
 当前注册工具：
 
 ```text
-get_product_risk  # 受控 SQL 分析
-search_policy     # 普通 RAG 政策检索
+get_product_risk           # V1 累计风险受控 SQL 分析
+analyze_product_operations # V2 双窗口运营调查与数据证据
+search_policy              # 按分析日期过滤的普通 RAG 政策检索
 ```
+
+V2 Agent 可动态选择运营调查和政策检索 Tool。运营趋势、退款原因、评论和政策 Chunk
+均返回稳定证据 ID；最终答案必须引用本次 Run 实际观察到的证据，并使用结论、关联信号、
+政策依据、运营建议和限制五段结构。
 
 ## 测试与评估
 
@@ -164,6 +176,15 @@ RUN_POSTGRES_INTEGRATION=1 \
 conda run -n ecommerce-agent \
 python -m pytest -q -p no:cacheprovider \
 tests/integration/test_postgres_product_risk.py
+```
+
+真实 PostgreSQL V2 运营调查 Repository 与 Tool 集成测试：
+
+```bash
+RUN_POSTGRES_INTEGRATION=1 \
+conda run -n ecommerce-agent \
+python -m pytest -q -p no:cacheprovider \
+tests/integration/test_postgres_product_operations_repository.py
 ```
 
 真实 OpenAI + PostgreSQL + Embedding Agent 联合测试（会产生费用）：
@@ -211,4 +232,5 @@ docs/                 架构、概念、数据模型与复习材料
 
 - [项目总纲](docs/AI_AGENT_PROJECT_PLAN.zh-CN.md)
 - [概念地图](docs/AI_AGENT_CONCEPT_MAP.zh-CN.md)
+- [V2 运营风险调查任务契约（In Progress）](docs/V2_OPERATIONS_INVESTIGATION_CONTRACT.zh-CN.md)
 - [RAG 面试复盘](docs/RAG_INTERVIEW_REVIEW.zh-CN.md)

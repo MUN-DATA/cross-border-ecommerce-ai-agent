@@ -1,0 +1,56 @@
+{
+  "evaluation_name": "product-operations-truth-baseline-v2",
+  "evaluated_date": "2026-08-14",
+  "verification_boundary": "isolated Docker Compose PostgreSQL 16",
+  "source_sql": "sql/004_v2_operations_seed.sql",
+  "truth_dataset": "data/evaluation/product_operations_truth_cases.json",
+  "input": {
+    "sku": "SKU-001",
+    "as_of_date": "2026-08-14",
+    "window_days": 30,
+    "timezone": "Asia/Shanghai"
+  },
+  "measured": {
+    "previous_period": {
+      "eligible_order_line_count": 10,
+      "refund_request_line_count": 1,
+      "refund_request_line_rate_percent": "10.00"
+    },
+    "current_period": {
+      "eligible_order_line_count": 10,
+      "refund_request_line_count": 4,
+      "refund_request_line_rate_percent": "40.00"
+    },
+    "trend": {
+      "direction": "increased",
+      "rate_change_percentage_points": "30.00"
+    },
+    "refund_reason_breakdown": [
+      {
+        "reason": "audio_dropout",
+        "refund_record_count": 3,
+        "share_percent": "75.00"
+      },
+      {
+        "reason": "battery_failure",
+        "refund_record_count": 1,
+        "share_percent": "25.00"
+      }
+    ],
+    "negative_review_ids_in_contract_order": [10, 8, 9],
+    "cross_window_refund_counted": 0
+  },
+  "idempotency_check": {
+    "second_execution_inserted_rows": 0,
+    "v2_order_count": 20,
+    "v2_order_item_count": 20,
+    "v2_refund_count": 6,
+    "v2_review_count": 5
+  },
+  "result": "passed",
+  "boundaries": [
+    "This verifies seed initialization and hand-calculated truth against real PostgreSQL.",
+    "Repository, Tool, Agent, Grounding, and Evaluation v2 execution are not implemented by this result.",
+    "All business records are synthetic portfolio data."
+  ]
+}

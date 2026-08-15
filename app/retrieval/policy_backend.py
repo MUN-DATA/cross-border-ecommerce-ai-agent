@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 from threading import Lock
 
@@ -45,6 +46,7 @@ class LazyPolicySearchBackend:
         query: str,
         top_k: int = 3,
         min_score: float = 0.0,
+        as_of_date: date | None = None,
     ) -> list[PolicySearchMatch]:
         """Reuse one lazily initialized in-memory policy index."""
 
@@ -52,6 +54,7 @@ class LazyPolicySearchBackend:
             query=query,
             top_k=top_k,
             min_score=min_score,
+            as_of_date=as_of_date,
         )
 
     def _get_index(self) -> InMemoryPolicyIndex:

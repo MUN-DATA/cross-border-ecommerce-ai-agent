@@ -1,3 +1,4 @@
+from datetime import date
 from unittest.mock import Mock
 
 import pytest
@@ -17,6 +18,9 @@ def build_match() -> PolicySearchMatch:
             section="商品质量问题",
             content="商品破损时可以申请退款。",
             source="test-policy",
+            platform="test-marketplace",
+            policy_version="1.0",
+            effective_from=date(2026, 1, 1),
         ),
         score=0.92,
     )
@@ -31,6 +35,7 @@ def test_policy_search_tool_returns_citable_evidence() -> None:
         {
             "query": "收到的商品坏了怎么办？",
             "top_k": 2,
+            "as_of_date": "2026-08-14",
         }
     )
 
@@ -40,10 +45,12 @@ def test_policy_search_tool_returns_citable_evidence() -> None:
     assert result.matches[0].section == "商品质量问题"
     assert result.matches[0].source == "test-policy"
     assert result.matches[0].score == pytest.approx(0.92)
+    assert result.matches[0].policy_version == "1.0"
     search_backend.search.assert_called_once_with(
         query="收到的商品坏了怎么办？",
         top_k=2,
         min_score=0.5,
+        as_of_date=date(2026, 8, 14),
     )
 
 
@@ -52,7 +59,9 @@ def test_policy_search_tool_returns_no_results() -> None:
     search_backend.search.return_value = []
     tool = PolicySearchTool(search_backend)
 
-    result = tool.invoke({"query": "这个问题没有政策依据"})
+    result = tool.invoke(
+        {"query": "这个问题没有政策依据", "as_of_date": "2026-08-14"}
+    )
 
     assert result.status == "no_results"
     assert result.matches == []
@@ -65,7 +74,9 @@ def test_policy_search_tool_normalizes_retrieval_error() -> None:
     search_backend.search.side_effect = RuntimeError("model unavailable")
     tool = PolicySearchTool(search_backend)
 
-    result = tool.invoke({"query": "商品破损如何处理？"})
+    result = tool.invoke(
+        {"query": "商品破损如何处理？", "as_of_date": "2026-08-14"}
+    )
 
     assert result.status == "error"
     assert result.matches == []
@@ -83,6 +94,7 @@ def test_policy_search_tool_rejects_invalid_arguments() -> None:
                 "query": "商品破损如何处理？",
                 "top_k": 0,
                 "sql": "SELECT * FROM policies",
+                "as_of_date": "2026-08-14",
             }
         )
 
@@ -94,6 +106,6 @@ def test_policy_search_tool_rejects_blank_query() -> None:
     tool = PolicySearchTool(search_backend)
 
     with pytest.raises(ValidationError):
-        tool.invoke({"query": "   "})
+        tool.invoke({"query": "   ", "as_of_date": "2026-08-14"})
 
     search_backend.search.assert_not_called()

@@ -1,7 +1,11 @@
 {
   "document_id": "marketplace-after-sales-v1",
-  "title": "跨境电商平台售后政策示例",
+  "title": "电商平台售后政策示例",
   "source": "synthetic-portfolio-policy",
+  "platform": "synthetic-marketplace",
+  "policy_version": "1.0",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
   "sections": [
     {
       "section_id": "quality-defect",

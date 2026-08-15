@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from app.evaluation.policy_retrieval import (
@@ -29,6 +31,9 @@ class FixedEvaluationBackend:
                     section="章节",
                     content="测试政策内容。",
                     source="test",
+                    platform="test-marketplace",
+                    policy_version="1.0",
+                    effective_from=date(2026, 1, 1),
                 ),
                 score=score,
             )

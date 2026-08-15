@@ -27,20 +27,25 @@ from app.retrieval.policy_backend import LazyPolicySearchBackend
 from app.tools.base import ToolDefinition
 from app.tools.executor import ToolExecutor
 from app.tools.policy_search import PolicySearchTool
+from app.tools.product_operations import ProductOperationsTool
 from app.tools.product_risk import ProductRiskTool, ProductRiskToolResult
 from app.tools.registry import ToolRegistry
 
 
 app = FastAPI(
-    title="Cross-border E-commerce AI Operations Agent",
-    description="Backend API for the e-commerce AI agent project.",
+    title="Enterprise Data & Knowledge AI Agent Platform",
+    description=(
+        "Backend API for ecommerce operations risk and policy analysis."
+    ),
     version="0.3.0",
 )
 
 product_risk_tool = ProductRiskTool(engine)
+product_operations_tool = ProductOperationsTool(engine)
 policy_search_tool = PolicySearchTool(LazyPolicySearchBackend())
 tool_registry = ToolRegistry()
 tool_registry.register(product_risk_tool)
+tool_registry.register(product_operations_tool)
 tool_registry.register(policy_search_tool)
 policy_rag_service = PolicyRAGService(
     tool_registry,
@@ -109,7 +114,7 @@ class ProductRiskResponse(BaseModel):
 @app.get("/")
 def read_root() -> dict[str, str]:
     return {
-        "message": "Cross-border E-commerce AI Operations Agent",
+        "message": "Enterprise Data & Knowledge AI Agent Platform",
         "status": "running",
     }
 

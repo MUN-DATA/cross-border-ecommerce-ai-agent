@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -18,6 +19,7 @@ class PolicySearchBackend(Protocol):
         query: str,
         top_k: int = 3,
         min_score: float = 0.0,
+        as_of_date: date | None = None,
     ) -> list[PolicySearchMatch]:
         """Return policy matches ordered by relevance."""
 
@@ -36,6 +38,7 @@ class PolicySearchToolInput(BaseModel):
         ),
     ]
     top_k: int = Field(default=3, ge=1, le=10)
+    as_of_date: date
 
 # 保留证据来源
 class PolicyEvidence(BaseModel):
@@ -47,6 +50,10 @@ class PolicyEvidence(BaseModel):
     section: str
     content: str
     source: str
+    platform: str
+    policy_version: str
+    effective_from: date
+    effective_to: date | None
     score: float = Field(ge=-1.0, le=1.0)
 
 # 返回的三种结果
@@ -70,8 +77,9 @@ class PolicySearchTool(
 
     name = "search_policy"
     description = (
-        "Search policy knowledge and return the most relevant cited passages. "
-        "Use one concise, single-topic policy question without product names."
+        "Search policy knowledge effective on the supplied analysis date and "
+        "return the most relevant cited passages. Use one concise, "
+        "single-topic policy question without product names."
     )
     input_schema = PolicySearchToolInput
     output_schema = PolicySearchToolResult
@@ -98,6 +106,7 @@ class PolicySearchTool(
                 query=tool_input.query,
                 top_k=tool_input.top_k,
                 min_score=self._min_score,
+                as_of_date=tool_input.as_of_date,
             )
         except (OSError, RuntimeError, ValueError):
             return PolicySearchToolResult(

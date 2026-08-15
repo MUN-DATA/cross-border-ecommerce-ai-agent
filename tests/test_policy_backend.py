@@ -1,3 +1,4 @@
+from datetime import date
 from unittest.mock import Mock
 
 from app.retrieval.policy_backend import (
@@ -24,8 +25,16 @@ def test_lazy_policy_backend_builds_index_only_once() -> None:
 
     assert provider_factory.call_count == 0
 
-    first_matches = backend.search("包裹延迟了怎么办？", top_k=1)
-    second_matches = backend.search("包裹还没有送到", top_k=1)
+    first_matches = backend.search(
+        "包裹延迟了怎么办？",
+        top_k=1,
+        as_of_date=date(2026, 8, 14),
+    )
+    second_matches = backend.search(
+        "包裹还没有送到",
+        top_k=1,
+        as_of_date=date(2026, 8, 14),
+    )
 
     assert first_matches[0].chunk.section == "物流延迟"
     assert second_matches[0].chunk.section == "物流延迟"

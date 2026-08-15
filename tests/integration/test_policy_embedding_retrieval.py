@@ -32,6 +32,7 @@ def test_real_chinese_embedding_returns_expected_policy_section(
         {
             "query": query,
             "top_k": 1,
+            "as_of_date": "2026-08-14",
         },
     )
 
@@ -46,6 +47,7 @@ def test_real_chinese_embedding_returns_no_results_without_evidence() -> None:
         {
             "query": "卖家应该如何修改商品标题？",
             "top_k": 1,
+            "as_of_date": "2026-08-14",
         },
     )
 

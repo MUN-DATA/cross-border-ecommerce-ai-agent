@@ -1,0 +1,43 @@
+{
+  "evaluation_name": "product-operations-repository-baseline-v2",
+  "evaluated_date": "2026-08-14",
+  "verification_boundary": "unit tests plus isolated Docker Compose PostgreSQL 16",
+  "repository": "app/repositories/product_operations.py",
+  "truth_dataset": "data/evaluation/product_operations_truth_cases.json",
+  "input": {
+    "sku": "SKU-001",
+    "as_of_date": "2026-08-14",
+    "window_days": 30,
+    "timezone": "Asia/Shanghai"
+  },
+  "measured": {
+    "previous_period": {
+      "eligible_order_line_count": 10,
+      "refund_request_line_count": 1,
+      "refund_request_line_rate_percent": "10.00"
+    },
+    "current_period": {
+      "eligible_order_line_count": 10,
+      "refund_request_line_count": 4,
+      "refund_request_line_rate_percent": "40.00"
+    },
+    "trend": {
+      "direction": "increased",
+      "rate_change_percentage_points": "30.00"
+    },
+    "refund_reason_share_percent": ["75.00", "25.00"],
+    "negative_review_ids_in_contract_order": [10, 8, 9]
+  },
+  "automated_test_evidence": {
+    "repository_unit_tests": "5 passed",
+    "default_suite": "99 passed, 7 skipped, 1 warning",
+    "repeatable_real_postgres_test": "tests/integration/test_postgres_product_operations_repository.py"
+  },
+  "result": "passed",
+  "boundaries": [
+    "This verifies the Repository SQL and structured measurements, not the future Tool contract.",
+    "The insufficient-history threshold and database-error normalization belong to the Tool layer and are not implemented here.",
+    "The Agent, data grounding validator, and Evaluation v2 runner have not consumed this Repository yet.",
+    "All business records are synthetic portfolio data."
+  ]
+}

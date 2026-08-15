@@ -230,7 +230,10 @@ def test_agent_runtime_rejects_uncited_retrieved_policy() -> None:
         [
             AgentToolCall(
                 tool_name="search_policy",
-                arguments={"query": "quality refund policy"},
+                arguments={
+                    "query": "quality refund policy",
+                    "as_of_date": "2026-08-14",
+                },
             ),
             AgentFinalAnswer(answer="Policy claim without a citation."),
         ]
@@ -239,10 +242,43 @@ def test_agent_runtime_rejects_uncited_retrieved_policy() -> None:
     registry.register(PolicyEvidenceTool())
     runtime = AgentRuntime(registry, provider)
 
-    state = runtime.run(AgentRequest(query="Use policy evidence."))
+    state = runtime.run(
+        AgentRequest(
+            query="Use policy evidence.",
+            as_of_date="2026-08-14",
+        )
+    )
 
     assert state.status == AgentRunStatus.FAILED
     assert state.error_code == "invalid_final_answer"
+
+
+def test_agent_runtime_rejects_mismatched_tool_analysis_date() -> None:
+    provider = ScriptedDecisionProvider(
+        [
+            AgentToolCall(
+                tool_name="search_policy",
+                arguments={
+                    "query": "quality refund policy",
+                    "as_of_date": "2026-08-13",
+                },
+            )
+        ]
+    )
+    registry = ToolRegistry()
+    registry.register(PolicyEvidenceTool())
+    runtime = AgentRuntime(registry, provider)
+
+    state = runtime.run(
+        AgentRequest(
+            query="Use one consistent analysis date.",
+            as_of_date="2026-08-14",
+        )
+    )
+
+    assert state.status == AgentRunStatus.FAILED
+    assert state.error_code == "invalid_tool_time_scope"
+    assert state.observations == []
 
 
 def test_agent_runtime_rejects_duplicate_tool_call() -> None:

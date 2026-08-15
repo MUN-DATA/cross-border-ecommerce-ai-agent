@@ -26,6 +26,14 @@ def test_agent_request_rejects_unknown_fields() -> None:
         )
 
 
+def test_agent_request_rejects_future_analysis_date() -> None:
+    with pytest.raises(ValidationError, match="must not be in the future"):
+        AgentRequest(
+            query="分析未来日期的风险",
+            as_of_date="9999-12-31",
+        )
+
+
 def test_agent_tool_call_keeps_structured_arguments() -> None:
     decision = AgentToolCall(
         tool_name="get_product_risk",

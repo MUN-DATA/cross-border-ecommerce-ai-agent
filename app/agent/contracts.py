@@ -1,11 +1,12 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from enum import StrEnum
 from typing import Annotated, Any, Literal, Protocol, TypeAlias
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.tools.base import ToolDefinition
+from app.business_time import current_business_date
 
 
 NonEmptyText = Annotated[
@@ -55,6 +56,13 @@ class AgentRequest(BaseModel):
             max_length=2000,
         ),
     ]
+    as_of_date: date = Field(default_factory=current_business_date)
+
+    @model_validator(mode="after")
+    def reject_future_analysis_date(self) -> "AgentRequest":
+        if self.as_of_date > current_business_date():
+            raise ValueError("as_of_date must not be in the future")
+        return self
 
 
 class AgentToolCall(BaseModel):

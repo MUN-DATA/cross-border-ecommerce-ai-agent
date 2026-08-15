@@ -1,0 +1,76 @@
+{
+  "dataset_name": "product-operations-truth-v2",
+  "dataset_version": "2026-08-14",
+  "timezone": "Asia/Shanghai",
+  "window_days": 30,
+  "minimum_eligible_order_lines": 10,
+  "cases": [
+    {
+      "case_id": "sku-001-refund-rate-increase",
+      "input": {
+        "sku": "SKU-001",
+        "as_of_date": "2026-08-14"
+      },
+      "expected_status": "success",
+      "expected": {
+        "current_period": {
+          "start_date": "2026-07-16",
+          "end_date": "2026-08-14",
+          "eligible_order_line_count": 10,
+          "refund_request_line_count": 4,
+          "refund_request_line_rate_percent": "40.00"
+        },
+        "previous_period": {
+          "start_date": "2026-06-16",
+          "end_date": "2026-07-15",
+          "eligible_order_line_count": 10,
+          "refund_request_line_count": 1,
+          "refund_request_line_rate_percent": "10.00"
+        },
+        "trend": {
+          "direction": "increased",
+          "rate_change_percentage_points": "30.00"
+        },
+        "refund_reason_breakdown": [
+          {
+            "reason": "audio_dropout",
+            "refund_record_count": 3,
+            "share_percent": "75.00"
+          },
+          {
+            "reason": "battery_failure",
+            "refund_record_count": 1,
+            "share_percent": "25.00"
+          }
+        ],
+        "negative_review_ids": [10, 8, 9],
+        "excluded_order_ids": [28],
+        "excluded_cross_window_refund_ids": [9]
+      }
+    },
+    {
+      "case_id": "sku-006-insufficient-history",
+      "input": {
+        "sku": "SKU-006",
+        "as_of_date": "2026-08-14"
+      },
+      "expected_status": "insufficient_data",
+      "expected_error_code": "insufficient_history"
+    },
+    {
+      "case_id": "unknown-sku",
+      "input": {
+        "sku": "SKU-999",
+        "as_of_date": "2026-08-14"
+      },
+      "expected_status": "not_found",
+      "expected_error_code": "product_not_found"
+    }
+  ],
+  "boundaries": [
+    "All records are synthetic portfolio data.",
+    "The rate counts distinct eligible order lines, not units or refund amount.",
+    "Both the order date and refund request date must belong to the same window.",
+    "Refund reasons and reviews are association signals, not causal proof."
+  ]
+}

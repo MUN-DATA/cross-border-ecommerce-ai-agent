@@ -1,10 +1,18 @@
 import re
+from datetime import date
 from typing import Annotated, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.tools.policy_search import PolicyEvidence, PolicySearchToolResult
 from app.tools.registry import ToolRegistry
+from app.business_time import current_business_date
 
 
 class TextGenerationProvider(Protocol):
@@ -28,6 +36,13 @@ class PolicyRAGRequest(BaseModel):
         ),
     ]
     top_k: int = Field(default=3, ge=1, le=10)
+    as_of_date: date = Field(default_factory=current_business_date)
+
+    @model_validator(mode="after")
+    def reject_future_analysis_date(self) -> "PolicyRAGRequest":
+        if self.as_of_date > current_business_date():
+            raise ValueError("as_of_date must not be in the future")
+        return self
 
 
 class PolicyCitation(BaseModel):
@@ -37,6 +52,10 @@ class PolicyCitation(BaseModel):
     title: str
     section: str
     source: str
+    platform: str
+    policy_version: str
+    effective_from: date
+    effective_to: date | None
 
 
 class PolicyRAGResult(BaseModel):
@@ -83,6 +102,7 @@ class PolicyRAGService:
                 {
                     "query": request.query,
                     "top_k": request.top_k,
+                    "as_of_date": request.as_of_date,
                 },
             )
         )
@@ -147,6 +167,10 @@ class PolicyRAGService:
                 f"[{item.chunk_id}]\n"
                 f"Document: {item.title}\n"
                 f"Section: {item.section}\n"
+                f"Platform: {item.platform}\n"
+                f"Version: {item.policy_version}\n"
+                f"Effective: {item.effective_from} to "
+                f"{item.effective_to or 'open-ended'}\n"
                 f"Policy: {item.content}"
             )
             for item in evidence
@@ -174,6 +198,10 @@ class PolicyRAGService:
                 title=item.title,
                 section=item.section,
                 source=item.source,
+                platform=item.platform,
+                policy_version=item.policy_version,
+                effective_from=item.effective_from,
+                effective_to=item.effective_to,
             )
             for item in evidence
             if item.chunk_id in cited_ids

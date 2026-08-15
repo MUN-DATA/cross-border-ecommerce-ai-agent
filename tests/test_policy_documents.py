@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -32,6 +33,10 @@ def test_load_and_chunk_policy_document() -> None:
     )
     assert chunks[0].section == "商品质量问题"
     assert chunks[0].source == "synthetic-portfolio-policy"
+    assert chunks[0].platform == "synthetic-marketplace"
+    assert chunks[0].policy_version == "1.0"
+    assert chunks[0].effective_from == date(2026, 1, 1)
+    assert chunks[0].effective_to is None
 
 
 def test_policy_section_rejects_empty_content() -> None:
@@ -48,6 +53,9 @@ def test_chunk_policy_document_rejects_duplicate_section_ids() -> None:
         document_id="duplicate-section-example",
         title="重复章节示例",
         source="test",
+        platform="test-marketplace",
+        policy_version="1.0",
+        effective_from=date(2026, 1, 1),
         sections=[
             PolicySection(
                 section_id="refund",
@@ -67,3 +75,23 @@ def test_chunk_policy_document_rejects_duplicate_section_ids() -> None:
         match="Policy section IDs must be unique",
     ):
         chunk_policy_document(document)
+
+
+def test_policy_document_rejects_reversed_effective_period() -> None:
+    with pytest.raises(ValidationError, match="effective_to"):
+        PolicyDocument(
+            document_id="invalid-period",
+            title="失效日期错误示例",
+            source="test",
+            platform="test-marketplace",
+            policy_version="1.0",
+            effective_from=date(2026, 2, 1),
+            effective_to=date(2026, 1, 31),
+            sections=[
+                PolicySection(
+                    section_id="refund",
+                    heading="退款",
+                    content="符合条件时可以退款。",
+                )
+            ],
+        )

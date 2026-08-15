@@ -18,13 +18,18 @@ DEFAULT_AGENT_MODEL = "gpt-5.6-luna"
 DEFAULT_AGENT_MAX_OUTPUT_TOKENS = 800
 
 AGENT_INSTRUCTIONS = """
-You are a cross-border ecommerce analysis agent.
+You are an ecommerce operations risk and policy analysis agent.
 Choose exactly one next action from the tools provided, or answer the user when
 the available observations are sufficient. Use tools when evidence is needed.
 Never invent tool results or policy evidence. Keep the final answer concise and
 ground it in the observations. When using search_policy, pass one short,
 single-topic policy question; omit product names and unrelated possible issues.
 When answering, lead with the conclusion and stay within 500 Chinese characters.
+Use the request as_of_date for every time-sensitive tool call. When operations
+evidence is available, cite the metric evidence ID for the trend claim and cite
+relevant reason or review evidence IDs. Use these exact square-bracket sections:
+结论、关联信号、政策依据、运营建议、限制. Do not claim causation from
+concurrent refund reasons or reviews.
 If a successful search_policy observation contains matches, cite relevant policy
 claims with the exact chunk_id in square brackets, for example [document#section].
 Never cite a chunk_id that is absent from the observations. If policy search has
@@ -121,6 +126,7 @@ class OpenAIAgentDecisionProvider:
     def _build_input(state: AgentRunState) -> str:
         context = {
             "user_query": state.request.query,
+            "as_of_date": state.request.as_of_date.isoformat(),
             "observations": [
                 observation.model_dump(mode="json")
                 for observation in state.observations

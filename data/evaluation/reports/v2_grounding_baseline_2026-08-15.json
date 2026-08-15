@@ -1,0 +1,35 @@
+{
+  "evaluation_name": "v2-data-policy-grounding-baseline",
+  "evaluated_date": "2026-08-15",
+  "verification_boundary": "unit and API isolation tests plus isolated application Registry, PostgreSQL 16, real policy JSON, and Grounding validation",
+  "verified_capabilities": {
+    "registered_tools": [
+      "analyze_product_operations",
+      "get_product_risk",
+      "search_policy"
+    ],
+    "operations_trend_evidence_id": "data:product-operations:SKU-001:2026-08-14:trend",
+    "policy_version": "1.0",
+    "policy_effective_from": "2026-01-01",
+    "analysis_date": "2026-08-14",
+    "data_and_policy_grounding": "passed",
+    "required_answer_sections": [
+      "结论",
+      "关联信号",
+      "政策依据",
+      "运营建议",
+      "限制"
+    ]
+  },
+  "automated_test_evidence": {
+    "default_suite": "119 passed, 7 skipped, 1 warning",
+    "real_postgres_regression": "tests/integration/test_postgres_product_operations_repository.py"
+  },
+  "result": "passed",
+  "boundaries": [
+    "The isolated integration used the real application Registry, PostgreSQL seed data, and policy JSON, but did not call a real OpenAI model.",
+    "Policy effective-date filtering was verified deterministically; this run did not download or execute the real embedding model.",
+    "Grounding validates observed IDs and required sections, but semantic claim coverage beyond metric and at least one cause signal remains Evaluation v2 work.",
+    "All business and policy data are synthetic portfolio data."
+  ]
+}

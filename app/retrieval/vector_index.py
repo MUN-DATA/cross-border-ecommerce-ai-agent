@@ -1,3 +1,4 @@
+from datetime import date
 from math import sqrt
 from typing import Protocol
 
@@ -58,6 +59,7 @@ class InMemoryPolicyIndex:
         query: str,
         top_k: int = 3,
         min_score: float = 0.0,
+        as_of_date: date | None = None,
     ) -> list[PolicySearchMatch]:
         """Return the most similar chunks above the requested score."""
 
@@ -82,6 +84,7 @@ class InMemoryPolicyIndex:
                 score=self._cosine_similarity(query_vector, vector),
             )
             for chunk, vector in self._entries
+            if as_of_date is None or chunk.is_effective_on(as_of_date)
         ]
         matches.sort(
             key=lambda match: (-match.score, match.chunk.chunk_id)

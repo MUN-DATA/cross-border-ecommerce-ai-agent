@@ -37,6 +37,10 @@ V2目标演示问题（Planned，尚未实现）：
 
 > “分析 SKU-001 最近 30 天退款率上升的原因，结合差评内容和当前有效的平台售后政策给出可验证的运营建议。”
 
+V2 的时间窗、退款率、证据、输出和失败语义统一以
+[V2 电商运营风险调查任务契约](V2_OPERATIONS_INVESTIGATION_CONTRACT.zh-CN.md)为准。
+该契约属于当前已确认方向，不代表对应 Tool 或 Evaluation 已经实现。
+
 V2目标路径：
 
 1. FastAPI 接收请求，Pydantic 校验；
@@ -100,15 +104,16 @@ Client / Streamlit / API Consumer
 
 当前与下一批工具：
 
-1. `get_product_risk`：当前已实现的受控只读 SQL 分析工具；
-2. `search_policy`：当前已实现并注册的普通 RAG 政策检索工具；
-3. `safe_text_to_sql`：后续独立能力，不属于当前受控 SQL 工具。
+1. `get_product_risk`：当前已实现的累计风险受控只读 SQL 分析工具；
+2. `analyze_product_operations`：当前已实现并注册的双窗口运营调查受控 SQL 工具；
+3. `search_policy`：当前已实现并注册的按分析日期过滤的普通 RAG 政策检索工具；
+4. `safe_text_to_sql`：后续独立能力，不属于当前受控 SQL 工具。
 
 当前 `ToolRegistry.invoke()` 通过工具的 `invoke()` 完成发现和统一调用。后续 Harness 阶段若增加独立 `ToolExecutor`，它负责跨工具的超时、重试、错误包装和 Trace；不得再创建与现有 `BaseTool.run()/invoke()` 重复的第二套工具协议。
 
 #### 受控 SQL 与 Text-to-SQL
 
-- **Controlled SQL Analytics Tool**：开发者预先定义查询语义、允许的参数、仓储函数和只读边界；当前 `get_product_risk` 属于此类；
+- **Controlled SQL Analytics Tool**：开发者预先定义查询语义、允许的参数、仓储函数和只读边界；当前 `get_product_risk` 与 `analyze_product_operations` 属于此类；
 - **Safe Text-to-SQL**：模型根据自然语言生成或构造受约束 SQL，需要表/列白名单、只读权限、语法解析、行数/时延限制与执行前校验；当前尚未实现。
 
 README、总纲和面试表达不得把两者混称。
@@ -179,29 +184,157 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 
 ## 5. 分阶段实施计划
 
-### 阶段 0：仓库审计与基线
+V1 已完成工具、普通 RAG、Runtime、基础 Trace、Evaluation 与 Docker Compose
+地基。V2 不同时扩展多个浅层场景，而是围绕以下单一任务形成从业务数据到可验证
+建议的完整证据链：
 
-确认当前代码、测试与运行命令，建立状态表，不误报已有能力。
+> “分析 SKU-001 最近 30 天退款率上升的原因，结合差评内容和当前有效的平台售后政策给出可验证的运营建议。”
 
-### 阶段 1：Python 后端与数据基础
+V2 采用 6–8 个有效周的完整升级路线：前约 4 周先形成可投递的纵深业务主链路，随后
+完成有界 Agentic RAG、Hybrid Search/RRF、可评估 Reranker 和 Safe Text-to-SQL
+安全闭环。由于每周可投入时长尚未量化，以下只定义阶段顺序、建议时长和验收门槛，
+不把它当作固定周计划。时间不足时调整每阶段范围或结束日期，不把安全与评估门槛删成
+只接通接口的关键词 Demo。
 
-完成 FastAPI/Pydantic、PostgreSQL/SQLAlchemy、业务表、种子数据、基础 API 与 pytest。
+### V2-0：定位闭环与任务契约（1–2 个有效工作日）
 
-### 阶段 2：工具地基与两个可独立验证的工具
+目标：先让代码、数据和评估口径与新定位一致，再进入功能开发。
 
-先完成并验证 Tool Base Protocol、Tool Registry 和 `get_product_risk` 受控 SQL 分析工具；再完成普通 RAG 政策工具。统一输入输出、单元测试和错误规范属于本阶段。
+最小交付：
 
-### 阶段 3：Harness MVP
+- 清理 API 标题、根路由、Agent Prompt 和合成政策标题中残留的跨境已实现表述；
+- 将用户问题、输入参数、分析时间窗、输出字段、证据格式和失败语义写成任务契约；
+- 复核并扩充目标 JD 样本，优先确认业务 Agent、RAG、AI 后端和数据 Agent 的共同要求；
+- 保留 V1 默认测试基线，不改变现有 Tool 协议。
 
-在已验证 Tool Registry 基础上增加 Tool Executor、Agent Loop/State、最大步数、超时、重试、SQL+RAG 联合任务和基础 Trace。
+验收门槛：公开文档与运行时代码定位一致；V2 输入、输出和“不足以回答”的条件可由
+用户复述；JD 结论继续标注样本边界。
 
-### 阶段 4：可靠性、评估与部署
+2026-08-14 阶段检查点：运行时与公开材料的定位残留已清理；任务契约已明确时间窗、
+退款申请率、数据/政策证据和拒答条件；JD 矩阵已更新为 8 条带状态的岗位级记录。
+这表示 V2-0 规划交付完成，不表示 V2 SQL Tool、Grounding 或 Evaluation 已实现。
 
-完成固定评估集、回归指标、失败恢复、Docker Compose、README、架构图、ER 图和 Demo 视频。
+### V2-1：运营调查的数据真值层（4–6 个有效工作日）
 
-### 阶段 5：差异化增强
+目标：把“累计指标查询”升级为“可比较、可解释的退款异常调查”。
 
-按多个真实 JD 与剩余时间选择 Redis、混合检索/Reranker、Agentic RAG、Provider 抽象或轻量代码仓库理解工具。
+最小交付：
+
+- 扩充合成数据，使 SKU-001 同时具有当前 30 天和前一 30 天的订单、退款、差评与原因分布；
+- 明确定义退款率分母、时间归属、状态口径、涨幅和样本不足条件；
+- 新增一个受控 SQL 运营分析 Tool，输入以 `sku`、`window_days` 和显式
+  `as_of_date` 为主，输出当前/对照窗口指标、退款原因分布和低评分评论证据；
+- 保留 `get_product_risk` 的 V1 兼容边界，不把新能力误称为 Text-to-SQL。
+
+验收门槛：Repository SQL 的正常、SKU 不存在、历史窗口不足和数据库异常路径均有
+测试；真实 PostgreSQL 可重复验证；返回的每个关键数字都能追溯到固定合成数据。
+
+业务价值：回答“为什么退款率上升”，而不只是报告一个累计退款率。技术与岗位价值：
+证明 PostgreSQL、受控只读分析、Schema 设计、Tool Contract 和失败边界。
+
+2026-08-14 阶段检查点：SKU-001 两个 30 天窗口的幂等合成种子与 JSON 真值集已建立；
+参数化 Repository SQL 和 `analyze_product_operations` Tool 已分别完成。Tool 的严格输入、
+样本不足、未找到、临时/永久数据库错误边界已通过单元测试，成功/未找到/样本不足又通过
+隔离 Compose 的 Registry→Tool→Repository→真实 PostgreSQL 16 验证。V2-1 在上述边界内
+标记为 Verified；该 Tool 尚未注册到应用 Agent，数据证据 ID 与 Grounding 属于 V2-2，
+仍未实现。
+
+### V2-2：数据与政策的完整 Grounding（4–6 个有效工作日）
+
+目标：让最终建议同时引用业务数据证据和当前有效政策证据。
+
+最小交付：
+
+- 为趋势、退款原因和评论片段生成稳定的数据证据 ID；
+- 给政策文档增加平台、版本、生效时间和失效时间等最小元数据，并按
+  `as_of_date` 过滤当前有效政策；
+- 扩展最终答案校验：拒绝未知数据/政策引用，区分“找到证据”“证据不足”和“依赖不可用”；
+- 使用固定结构输出结论、原因、政策依据、运营建议和限制，不要求一次重写整个 Runtime 契约。
+
+验收门槛：无引用、伪造引用、过期政策、无政策命中和数据不足路径均可重复测试；每条
+核心结论至少能映射到本次 Observation 中的数据或政策证据。
+
+业务价值：建议可审计，降低“数字正确但解释无依据”或“政策已过期”的风险。技术与
+岗位价值：证明 Grounding、Context Engineering、Agent/RAG 协作和安全拒答。
+
+2026-08-15 阶段检查点：趋势、退款原因和评论均已生成确定性数据证据 ID；政策文档已
+增加平台、版本和生效区间，并由 `search_policy` 按同一 Run 的 `as_of_date` 过滤。
+Runtime 拒绝跨日期 Tool 调用、未知/漏引的数据与政策证据，并要求运营答案包含固定五段
+结构；`analyze_product_operations` 已注册到应用 Agent。默认测试及隔离应用 Registry→
+真实 PostgreSQL→真实政策 JSON→双 Grounding 验证均通过。V2-2 在该边界内标记为
+Verified；真实 OpenAI 选择稳定性和 Evaluation v2 属于 V2-3。
+
+### V2-3：任务级 Evaluation v2（3–5 个有效工作日）
+
+目标：先建立能暴露问题的评估集，再决定是否需要更复杂的检索或 Agent 策略。
+
+最小交付：
+
+- 将 3 条合成任务扩展为覆盖正常、边界、拒答和依赖失败的代表性任务集；
+- 增加业务指标正确性、数据证据引用、政策时效、结论完整性和拒答正确性评分；
+- 对真实模型执行多次重复运行，分别报告单次结果和稳定性，不以一次 3/3 外推准确率；
+- 保存可比较的版本化报告和失败样例。
+
+验收门槛：评估可以主动识别错误 Tool、错误参数、错误数字、过期/伪造引用、漏答与
+错误强答；回归报告含模型、数据集、Prompt/配置、运行次数、延迟和明确边界。
+
+业务价值：把 Demo 变成可度量的质量闭环。技术与岗位价值：直接对应 Agent/RAG
+评估、稳定性和工程落地要求。
+
+### V2-4：Hybrid/Reranker 与有界 Agentic RAG（6–9 个有效工作日）
+
+目标：在困难检索集上完成可度量的多阶段检索，并让 Agent 对证据充分性、查询改写和
+拒答进行有预算的动态决策。
+
+优先顺序：
+
+1. 先扩充政策语料和困难检索 Case；当前 3 个 Chunk、9 题且 Recall@1 为 1.0 的基线
+   无法证明 Hybrid Search 的增益；
+2. 实现 BM25 + 向量检索与 RRF，保留纯向量基线；
+3. 对 Hybrid Top-N 候选增加 Reranker，比较 Recall@K、MRR/NDCG、延迟和成本；若
+   Reranker 没有增益，保留实验与失败结论，不虚报优化；
+4. 增加证据充分性判断、最多一次查询改写和最多两次检索；仍不足时明确拒答；
+5. 增加检索轮数、Token/成本预算、参数脱敏和更清晰的恢复 Trace；驱动级 SQL/HTTP 超时
+   排在固定等待超时之后。
+
+验收门槛：新策略必须在同一困难集上优于 V2-3 基线，并报告质量、延迟和成本变化；
+重试、查询改写、降级和拒答在 Trace 中可区分。达到该门槛后，才能准确表述为已验证
+的有限 Agentic RAG / Error Recovery 能力。
+
+### V2-5：Safe Text-to-SQL 安全闭环（7–10 个有效工作日）
+
+目标：增加一个与受控 SQL Tool 严格分离的自然语言分析能力，并用数据库权限、查询
+解析和攻击测试证明“Safe”的边界。
+
+最小交付：
+
+- 只暴露当前允许分析的只读 Schema、表、列和聚合函数；
+- 模型只生成单条查询候选，不直接接触数据库连接；
+- 执行前解析 SQL 结构，只允许 `SELECT`，拒绝多语句、写操作、DDL、危险函数和越权对象；
+- 自动注入或限制 `LIMIT`，配置数据库只读角色和 Statement Timeout；
+- 记录生成 SQL、校验决策、拒绝原因、执行耗时和结果摘要，敏感参数必须脱敏；
+- 建立正确查询、语义错误、越权、注入、资源消耗和不可回答任务的固定评估集；
+- 与 `analyze_product_operations` 并存：高价值固定任务优先受控 Tool，开放分析问题才进入
+  Safe Text-to-SQL。
+
+验收门槛：正常查询在真实 PostgreSQL 上结果正确；危险查询在数据库执行前被拒绝；
+数据库账号本身无写权限；行数、时延和对象范围限制有可重复测试。未满足全部门槛前只
+称 Text-to-SQL Prototype，不称 Safe Text-to-SQL。
+
+### V2-6：投递前收口与扩展决策（3–5 个有效工作日）
+
+必做收口：真实 PostgreSQL/OpenAI/Embedding 联合验证、Docker 冒烟、README/架构图、
+Demo Runbook、面试口述和一组可复现指标。
+
+V2 完整主线完成后再选择额外扩展：
+
+- 开发者服务/Coding Agent 岗位证据明显时，再做轻量 Codebase Tool；
+- 跨境业务岗位证据明显且有剩余时间时，才增加国家/地区、平台、币种、物流或政策
+  适用范围；完成前继续标记为 Deferred；
+- Redis、复杂多 Agent、深度 Kubernetes、微调和 RL 继续 Deferred。
+
+进入额外扩展的门槛：V2-1 至 V2-5 均通过各自评估与真实联合验证，且不会影响投递前的
+Demo、简历和面试准备。
 
 ## 6. 状态规范与当前快照
 
@@ -229,7 +362,11 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 | 基础 Tracing | Verified（Runtime单元测试 + API隔离测试） | Run起止/总耗时与逐步决策、Tool输入结果、Attempt、耗时、状态和错误码；终态持久化见下一行，尚未脱敏或采集Token/成本 |
 | Agent Run持久化 | Verified（隔离测试 + 真实PostgreSQL集成） | 三层SQL迁移、单事务Repository、Store协议、Runtime/API装配已完成；真实验证1个Run、2个Step、2个Attempt写入与JSONB回读并清理；尚无历史查询API、脱敏和保留策略 |
 | Agent任务 Evaluation v1 | Verified（单元测试 + 真实固定基线） | 3条合成固定任务真实运行3/3通过，完成率、Tool选择/参数和引用指标均为1.0；仅证明当前模型/Prompt/数据配置下的小型基线，不代表真实用户准确率或重复运行稳定性 |
-| Docker Compose 本地运行配置 | Verified（本地Compose集成冒烟） | Apple Silicon Docker Desktop真实构建通过；API/PostgreSQL均healthy，非root API进程、3个初始化SQL、数据库健康检查和商品风险真实HTTP查询已验证；不等于生产部署、真实OpenAI容器链路或多架构验证 |
+| Docker Compose V1 基础配置 | Verified（本地Compose集成冒烟） | Apple Silicon Docker Desktop真实构建通过；API/PostgreSQL均healthy，非root API进程、原3个初始化SQL、数据库健康检查和商品风险真实HTTP查询已验证；不等于生产部署、真实OpenAI容器链路或多架构验证 |
+| V2运营调查数据真值 | Verified（隔离Compose真实PostgreSQL） | `004_v2_operations_seed.sql`经空数据卷初始化及重复执行幂等验证；真实查询验证前一窗口10行/1退款=10%、当前窗口10行/4退款=40%、上升30个百分点，原因75%/25%、差评顺序和跨期排除均符合固定真值 |
+| V2运营调查Repository | Verified（单元测试 + 隔离Compose真实PostgreSQL） | 显式业务时区双窗口、参数化SKU查询、成交状态过滤、跨期退款排除、Decimal指标、原因分布与稳定差评顺序已验证 |
+| V2运营调查Tool | Verified（单元测试 + 隔离应用Registry/真实PostgreSQL） | `analyze_product_operations`严格限制固定30天和声明字段；映射success/not_found/insufficient_data/error，生成趋势/原因/评论稳定证据ID，并已注册到应用Agent |
+| V2数据与政策Grounding | Verified（单元测试 + API隔离 + Compose隔离集成） | 同一Run统一分析日期；政策版本/生效区间过滤；拒绝未知或漏引的数据/政策证据；运营答案固定五段结构；隔离集成未调用真实OpenAI或真实Embedding，选择稳定性待Evaluation v2 |
 | README 收尾 | Verified（文档复核 + 本地Compose冒烟） | 已纠正能力边界并包含Docker、本地运行、测试命令和已知限制；健康检查、Tool发现、真实PostgreSQL成功路径与422失败路径已复验 |
 | Demo Runbook / 视频 | Deferred | 当前不投入演示稿、录制、剪辑或发布；投递前再按需要完成 |
 | Agentic RAG | Deferred | 等阶段 3–4 |
@@ -241,7 +378,7 @@ Context Builder 按任务动态选择系统指令、当前请求、必要历史�
 conda run -n ecommerce-agent python -m pytest -q -p no:cacheprovider
 ```
 
-默认测试结果：`94 passed, 6 skipped, 1 warning`。集成测试默认跳过，警告来自
+默认测试结果：`119 passed, 7 skipped, 1 warning`。集成测试默认跳过，警告来自
 FastAPI/Starlette TestClient弃用提示。
 
 真实PostgreSQL集成验证：
