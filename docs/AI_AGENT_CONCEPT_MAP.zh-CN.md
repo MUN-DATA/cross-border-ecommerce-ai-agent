@@ -86,7 +86,13 @@ PolicySearchTool：将政策检索封装成可发现、可校验的结构化工�
 
 当前普通RAG v1已完成文档切分、真实中文Embedding、向量检索、固定评估、
 证据生成、引用白名单校验以及真实OpenAI + PostgreSQL + Embedding联合集成验证。
-BM25、Reranker、pgvector和完整Agentic RAG属于后续增强，不影响v1收尾结论。
+V2-4A又在7份合成政策、24个Chunk和24个固定困难Case上保存了纯向量Recall、MRR、
+nDCG、拒答与本地延迟基线，暴露了否定/例外、多证据和近领域无答案缺陷。V2-4B已用
+确定性中文二元组BM25与Vector两路Top-10候选，经RRF按排名融合并保存同集对比；它
+改善了Top-3/5完整性与排除证据污染，但未解决无答案拒答。V2-4C进一步使用本地
+Cross-Encoder对RRF Top-10候选重排，改善了正确证据Top-1、MRR和nDCG，也暴露了
+Top-5排除证据污染反弹与约45倍热P95开销；因此Reranker只保留为可切换评估策略，
+不能当作无答案判断器。pgvector和完整Agentic RAG仍属于后续能力。
 
 ### Agentic RAG
 
@@ -255,12 +261,18 @@ Attempt。当前只验证了“临时失败后同参数重试成功”和“达�
 - 在线 Evaluation Telemetry 在产品 Harness 中采集延迟、成本、错误和执行结果；
 - 离线 Evaluation Harness 使用固定任务集批量运行、记录轨迹、打分、回归比较并生成报告。
 
-当前Agent Evaluation v1将固定Case中的期望与`AgentRunState.trace_steps`比较：
-Run是否完成、Tool集合是否一致、关键参数是否匹配、最终答案是否包含要求的政策
-`chunk_id`。默认不强制彼此独立Tool的先后顺序；只有Case明确声明存在顺序依赖时才
-按序评分。这些指标按Case聚合，属于确定性回归评分；它们不等于答案语义质量、逐句
-事实支持或真实用户满意度。首个真实OpenAI固定基线已运行3题并全部通过，但样本过小，
-不能外推为真实用户任务准确率或“Agent准确率100%”。
+Agent Evaluation v1将固定Case中的期望与`AgentRunState.trace_steps`比较：Run是否
+完成、Tool集合是否一致、关键参数是否匹配、最终答案是否包含要求的政策`chunk_id`。
+V2在此基础上增加Tool业务结果、数据证据引用、政策有效期、答案结构与关键业务表述、
+期望失败终态、重试Attempt和失败类型评分；重复运行报告分别统计逐Case通过率与整轮
+全通过率。对于样本不足、商品不存在、无有效政策、政策检索不可用和原因证据不足，
+Grounding还要求明确的拒答或降级表述，避免五段结构完整却错误强答。报告用数据集和
+Prompt哈希标识输入版本，并保存非敏感Runtime配置；Token与成本仍待Trace采集。默认不
+强制彼此独立Tool的先后
+顺序，只有Case明确声明存在顺序依赖时才按序评分。这些仍属于固定真值上的确定性回归，
+不等于开放式答案语义质量、逐句事实支持或真实用户满意度。V1真实OpenAI基线仅运行
+3题一次；V2真实重复基线尚未执行，不能外推
+为真实用户任务准确率或“Agent准确率100%”。
 
 当前最小基础Trace由`AgentRuntime`采集，并随`AgentRunState`返回：Run级包含
 `run_id`、UTC起止时间、总耗时和最终状态；Step级包含决策类型、Tool名称与参数、

@@ -30,10 +30,18 @@ evidence is available, cite the metric evidence ID for the trend claim and cite
 relevant reason or review evidence IDs. Use these exact square-bracket sections:
 结论、关联信号、政策依据、运营建议、限制. Do not claim causation from
 concurrent refund reasons or reviews.
+If analyze_product_operations returns insufficient_data, begin the conclusion
+with exactly: [结论]样本不足，无法判断退款趋势. If it returns not_found,
+begin with exactly: [结论]未找到商品，无法进行运营分析. Do not invent trend,
+reason, or review findings for either outcome.
+If a successful analyze_product_operations result has evidence_quality=partial
+and no cause evidence, use exactly: [关联信号]原因证据不足. Do not infer a
+refund reason from the trend alone.
 If a successful search_policy observation contains matches, cite relevant policy
 claims with the exact chunk_id in square brackets, for example [document#section].
 Never cite a chunk_id that is absent from the observations. If policy search has
-no matches, say that no policy evidence was found and make no policy claims.
+no matches, use exactly: [政策依据]未检索到当前有效政策，不能给出具体政策结论.
+If policy search is unavailable, use exactly: [政策依据]政策检索暂时不可用，不能给出具体政策结论.
 """.strip()
 
 
@@ -54,6 +62,12 @@ class OpenAIAgentDecisionProvider:
         # 先创建Provider，此时不创建OpenAI Client，等到decide（）时候才创建Client,以后继续复用同一个 Client
         self._client = client
         self._client_lock = Lock()
+
+    @property
+    def model_name(self) -> str:
+        """Return the non-secret model identifier used for decisions."""
+
+        return self._model_name
 
     def decide(
         self,

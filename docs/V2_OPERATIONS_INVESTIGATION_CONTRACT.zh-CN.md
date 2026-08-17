@@ -345,7 +345,13 @@ Agent Context 之前，不能只靠 Prompt 提醒模型。
 > V2 已完成运营风险调查任务契约、固定数据真值、受控 SQL Repository、
 > `analyze_product_operations` Tool 及数据/政策 Grounding。Tool 已注册到应用 Agent，
 > 稳定数据证据、政策生效期过滤、同一分析日期和固定答案结构均在单元/API 隔离及
-> Compose 隔离集成边界内验证；真实模型的工具选择稳定性与 Evaluation v2 尚未完成。
+> Compose 隔离集成边界内验证。Evaluation v2 的确定性评分、首批正常/拒答固定Case
+> 和重复运行报告入口已实现并通过单元测试；8条固定Case已覆盖上升联合任务、下降、
+> 不变、原因证据不足、前/当前窗口样本不足、SKU不存在和无有效政策，依赖失败由确定性
+> 故障夹具覆盖。Grounding已强制对应拒答/降级表述。新增SKU-007至SKU-010已通过隔离
+> 应用Registry→Tool→真实PostgreSQL验证且种子重复执行幂等；8条固定Case已使用真实
+> OpenAI、PostgreSQL与Embedding重复3轮，24/24 case-run通过，平均单案例约4.04秒。
+> 该结果只适用于固定合成集且尚未采集Token/成本；V2-3在此边界内为Verified。
 
 验证后：
 

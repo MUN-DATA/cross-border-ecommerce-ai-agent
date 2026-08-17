@@ -186,6 +186,7 @@ def run_agent(
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     elif result.status == AgentRunStatus.FAILED:
         if result.error_code in {
+            "database_unavailable",
             "decision_unavailable",
             "tool_execution_failed",
             "tool_timeout",

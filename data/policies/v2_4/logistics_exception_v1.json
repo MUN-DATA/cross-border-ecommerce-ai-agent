@@ -1,0 +1,26 @@
+{
+  "document_id": "logistics-exception-v1",
+  "title": "物流异常售后规则（历史版本）",
+  "source": "synthetic-portfolio-policy",
+  "platform": "synthetic-marketplace",
+  "policy_version": "1.0",
+  "effective_from": "2025-01-01",
+  "effective_to": "2026-06-30",
+  "sections": [
+    {
+      "section_id": "overdue",
+      "heading": "订单逾期未送达",
+      "content": "订单超过承诺送达日三日仍未妥投时，买家可以提交物流异常咨询，平台将联系承运方核查。"
+    },
+    {
+      "section_id": "lost-package",
+      "heading": "包裹确认丢失",
+      "content": "承运方确认包裹丢失或无法继续派送后，买家可以申请整单退款。"
+    },
+    {
+      "section_id": "evidence",
+      "heading": "物流异常凭证",
+      "content": "申请物流异常售后时，应提供订单编号和承运方异常证明截图。"
+    }
+  ]
+}

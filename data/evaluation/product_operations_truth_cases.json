@@ -1,6 +1,6 @@
 {
   "dataset_name": "product-operations-truth-v2",
-  "dataset_version": "2026-08-14",
+  "dataset_version": "2026-08-16",
   "timezone": "Asia/Shanghai",
   "window_days": 30,
   "minimum_eligible_order_lines": 10,
@@ -46,6 +46,124 @@
         "negative_review_ids": [10, 8, 9],
         "excluded_order_ids": [28],
         "excluded_cross_window_refund_ids": [9]
+      }
+    },
+    {
+      "case_id": "sku-007-refund-rate-decrease",
+      "input": {
+        "sku": "SKU-007",
+        "as_of_date": "2026-08-14"
+      },
+      "expected_status": "success",
+      "expected": {
+        "current_period": {
+          "start_date": "2026-07-16",
+          "end_date": "2026-08-14",
+          "eligible_order_line_count": 10,
+          "refund_request_line_count": 1,
+          "refund_request_line_rate_percent": "10.00"
+        },
+        "previous_period": {
+          "start_date": "2026-06-16",
+          "end_date": "2026-07-15",
+          "eligible_order_line_count": 10,
+          "refund_request_line_count": 4,
+          "refund_request_line_rate_percent": "40.00"
+        },
+        "trend": {
+          "direction": "decreased",
+          "rate_change_percentage_points": "-30.00"
+        },
+        "refund_reason_breakdown": [
+          {
+            "reason": "damaged_packaging",
+            "refund_record_count": 1,
+            "share_percent": "100.00"
+          }
+        ],
+        "negative_review_ids": [],
+        "evidence_quality": "sufficient"
+      }
+    },
+    {
+      "case_id": "sku-008-refund-rate-unchanged",
+      "input": {
+        "sku": "SKU-008",
+        "as_of_date": "2026-08-14"
+      },
+      "expected_status": "success",
+      "expected": {
+        "current_period": {
+          "start_date": "2026-07-16",
+          "end_date": "2026-08-14",
+          "eligible_order_line_count": 10,
+          "refund_request_line_count": 2,
+          "refund_request_line_rate_percent": "20.00"
+        },
+        "previous_period": {
+          "start_date": "2026-06-16",
+          "end_date": "2026-07-15",
+          "eligible_order_line_count": 10,
+          "refund_request_line_count": 2,
+          "refund_request_line_rate_percent": "20.00"
+        },
+        "trend": {
+          "direction": "unchanged",
+          "rate_change_percentage_points": "0.00"
+        },
+        "refund_reason_breakdown": [
+          {
+            "reason": "size_mismatch",
+            "refund_record_count": 2,
+            "share_percent": "100.00"
+          }
+        ],
+        "negative_review_ids": [],
+        "evidence_quality": "sufficient"
+      }
+    },
+    {
+      "case_id": "sku-009-trend-without-current-cause-evidence",
+      "input": {
+        "sku": "SKU-009",
+        "as_of_date": "2026-08-14"
+      },
+      "expected_status": "success",
+      "expected": {
+        "current_period": {
+          "start_date": "2026-07-16",
+          "end_date": "2026-08-14",
+          "eligible_order_line_count": 10,
+          "refund_request_line_count": 0,
+          "refund_request_line_rate_percent": "0.00"
+        },
+        "previous_period": {
+          "start_date": "2026-06-16",
+          "end_date": "2026-07-15",
+          "eligible_order_line_count": 10,
+          "refund_request_line_count": 3,
+          "refund_request_line_rate_percent": "30.00"
+        },
+        "trend": {
+          "direction": "decreased",
+          "rate_change_percentage_points": "-30.00"
+        },
+        "refund_reason_breakdown": [],
+        "negative_review_ids": [],
+        "evidence_quality": "partial"
+      }
+    },
+    {
+      "case_id": "sku-010-current-window-insufficient",
+      "input": {
+        "sku": "SKU-010",
+        "as_of_date": "2026-08-14"
+      },
+      "expected_status": "insufficient_data",
+      "expected_error_code": "insufficient_history",
+      "expected": {
+        "previous_eligible_order_line_count": 10,
+        "current_eligible_order_line_count": 2
       }
     },
     {

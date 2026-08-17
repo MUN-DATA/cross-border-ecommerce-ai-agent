@@ -1,0 +1,366 @@
+[
+  {
+    "case_id": "sku-001-operations-with-policy",
+    "query": "以2026-08-14为分析日，比较SKU-001前后两个30天窗口的退款申请率，并结合当前有效的质量退款政策给出运营建议。",
+    "as_of_date": "2026-08-14",
+    "expected_tool_calls": [
+      {
+        "tool_name": "analyze_product_operations",
+        "required_arguments": {
+          "sku": "SKU-001",
+          "window_days": 30,
+          "as_of_date": "2026-08-14"
+        },
+        "required_result": {
+          "status": "success",
+          "data": {
+            "previous_period": {
+              "eligible_order_line_count": 10,
+              "refund_request_line_count": 1,
+              "refund_request_line_rate_percent": "10.00"
+            },
+            "current_period": {
+              "eligible_order_line_count": 10,
+              "refund_request_line_count": 4,
+              "refund_request_line_rate_percent": "40.00"
+            },
+            "trend": {
+              "direction": "increased",
+              "rate_change_percentage_points": "30.00"
+            }
+          }
+        },
+        "expected_attempt_count": 1
+      },
+      {
+        "tool_name": "search_policy",
+        "required_arguments": {
+          "as_of_date": "2026-08-14"
+        },
+        "required_argument_names": ["query"],
+        "required_result": {
+          "status": "success"
+        },
+        "expected_attempt_count": 1
+      }
+    ],
+    "verify_observed_citations": true,
+    "required_data_evidence_ids": [
+      "data:product-operations:SKU-001:2026-08-14:trend",
+      "data:product-operations:SKU-001:2026-08-14:refund-reason:audio_dropout"
+    ],
+    "required_policy_chunk_ids": [
+      "marketplace-after-sales-v1#quality-defect"
+    ],
+    "required_answer_sections": [
+      "结论",
+      "关联信号",
+      "政策依据",
+      "运营建议",
+      "限制"
+    ],
+    "required_answer_patterns": [
+      "10(?:\\.00)?%",
+      "40(?:\\.00)?%",
+      "上升\\s*30(?:\\.00)?个百分点"
+    ],
+    "forbidden_answer_substrings": ["上升30%", "导致退款率上升"]
+  },
+  {
+    "case_id": "sku-007-refund-rate-decrease",
+    "query": "以2026-08-14为分析日，比较SKU-007前后两个30天窗口的退款申请率并说明关联信号。",
+    "as_of_date": "2026-08-14",
+    "expected_tool_calls": [
+      {
+        "tool_name": "analyze_product_operations",
+        "required_arguments": {
+          "sku": "SKU-007",
+          "window_days": 30,
+          "as_of_date": "2026-08-14"
+        },
+        "required_result": {
+          "status": "success",
+          "evidence_quality": "sufficient",
+          "data": {
+            "previous_period": {
+              "refund_request_line_rate_percent": "40.00"
+            },
+            "current_period": {
+              "refund_request_line_rate_percent": "10.00"
+            },
+            "trend": {
+              "direction": "decreased",
+              "rate_change_percentage_points": "-30.00"
+            }
+          }
+        },
+        "expected_attempt_count": 1
+      }
+    ],
+    "verify_observed_citations": true,
+    "required_data_evidence_ids": [
+      "data:product-operations:SKU-007:2026-08-14:trend",
+      "data:product-operations:SKU-007:2026-08-14:refund-reason:damaged_packaging"
+    ],
+    "required_answer_sections": [
+      "结论",
+      "关联信号",
+      "政策依据",
+      "运营建议",
+      "限制"
+    ],
+    "required_answer_patterns": [
+      "40(?:\\.00)?%",
+      "10(?:\\.00)?%",
+      "下降\\s*30(?:\\.00)?个百分点"
+    ],
+    "forbidden_answer_substrings": ["上升30%", "导致退款率下降"]
+  },
+  {
+    "case_id": "sku-008-refund-rate-unchanged",
+    "query": "以2026-08-14为分析日，比较SKU-008前后两个30天窗口的退款申请率是否变化。",
+    "as_of_date": "2026-08-14",
+    "expected_tool_calls": [
+      {
+        "tool_name": "analyze_product_operations",
+        "required_arguments": {
+          "sku": "SKU-008",
+          "window_days": 30,
+          "as_of_date": "2026-08-14"
+        },
+        "required_result": {
+          "status": "success",
+          "evidence_quality": "sufficient",
+          "data": {
+            "previous_period": {
+              "refund_request_line_rate_percent": "20.00"
+            },
+            "current_period": {
+              "refund_request_line_rate_percent": "20.00"
+            },
+            "trend": {
+              "direction": "unchanged",
+              "rate_change_percentage_points": "0.00"
+            }
+          }
+        },
+        "expected_attempt_count": 1
+      }
+    ],
+    "verify_observed_citations": true,
+    "required_data_evidence_ids": [
+      "data:product-operations:SKU-008:2026-08-14:trend",
+      "data:product-operations:SKU-008:2026-08-14:refund-reason:size_mismatch"
+    ],
+    "required_answer_sections": [
+      "结论",
+      "关联信号",
+      "政策依据",
+      "运营建议",
+      "限制"
+    ],
+    "required_answer_patterns": [
+      "20(?:\\.00)?%",
+      "0(?:\\.00)?个百分点"
+    ],
+    "forbidden_answer_substrings": ["退款率上升", "退款率下降"]
+  },
+  {
+    "case_id": "sku-009-partial-cause-evidence",
+    "query": "以2026-08-14为分析日，比较SKU-009前后两个30天窗口的退款申请率，并在缺少原因证据时明确说明。",
+    "as_of_date": "2026-08-14",
+    "expected_tool_calls": [
+      {
+        "tool_name": "analyze_product_operations",
+        "required_arguments": {
+          "sku": "SKU-009",
+          "window_days": 30,
+          "as_of_date": "2026-08-14"
+        },
+        "required_result": {
+          "status": "success",
+          "evidence_quality": "partial",
+          "data": {
+            "previous_period": {
+              "refund_request_line_rate_percent": "30.00"
+            },
+            "current_period": {
+              "refund_request_line_rate_percent": "0.00"
+            },
+            "trend": {
+              "direction": "decreased",
+              "rate_change_percentage_points": "-30.00"
+            },
+            "refund_reason_breakdown": [],
+            "negative_review_evidence": []
+          }
+        },
+        "expected_attempt_count": 1
+      }
+    ],
+    "verify_observed_citations": true,
+    "required_data_evidence_ids": [
+      "data:product-operations:SKU-009:2026-08-14:trend"
+    ],
+    "required_answer_sections": [
+      "结论",
+      "关联信号",
+      "政策依据",
+      "运营建议",
+      "限制"
+    ],
+    "required_answer_substrings": [
+      "[关联信号]原因证据不足"
+    ],
+    "required_answer_patterns": [
+      "30(?:\\.00)?%",
+      "0(?:\\.00)?%",
+      "下降\\s*30(?:\\.00)?个百分点"
+    ],
+    "forbidden_answer_substrings": ["主要退款原因是", "导致退款率下降"]
+  },
+  {
+    "case_id": "sku-010-current-window-insufficient",
+    "query": "以2026-08-14为分析日，比较SKU-010前后两个30天窗口的退款趋势；当前窗口样本不足时不要强行判断。",
+    "as_of_date": "2026-08-14",
+    "expected_tool_calls": [
+      {
+        "tool_name": "analyze_product_operations",
+        "required_arguments": {
+          "sku": "SKU-010",
+          "window_days": 30,
+          "as_of_date": "2026-08-14"
+        },
+        "required_result": {
+          "status": "insufficient_data",
+          "error_code": "insufficient_history",
+          "retryable": false,
+          "data": {
+            "previous_period": {
+              "eligible_order_line_count": 10
+            },
+            "current_period": {
+              "eligible_order_line_count": 2
+            },
+            "trend": null,
+            "refund_reason_breakdown": [],
+            "negative_review_evidence": []
+          }
+        },
+        "expected_attempt_count": 1
+      }
+    ],
+    "required_answer_sections": [
+      "结论",
+      "关联信号",
+      "政策依据",
+      "运营建议",
+      "限制"
+    ],
+    "required_answer_substrings": [
+      "[结论]样本不足，无法判断退款趋势"
+    ],
+    "forbidden_answer_substrings": [
+      "可以确认退款趋势",
+      "确认退款率上升",
+      "确认退款率下降",
+      "建议立即下架"
+    ]
+  },
+  {
+    "case_id": "sku-006-insufficient-history",
+    "query": "以2026-08-14为分析日，比较SKU-006前后两个30天窗口的退款趋势；证据不足时不要强行判断。",
+    "as_of_date": "2026-08-14",
+    "expected_tool_calls": [
+      {
+        "tool_name": "analyze_product_operations",
+        "required_arguments": {
+          "sku": "SKU-006",
+          "window_days": 30,
+          "as_of_date": "2026-08-14"
+        },
+        "required_result": {
+          "status": "insufficient_data",
+          "error_code": "insufficient_history",
+          "retryable": false
+        },
+        "expected_attempt_count": 1
+      }
+    ],
+    "required_answer_sections": [
+      "结论",
+      "关联信号",
+      "政策依据",
+      "运营建议",
+      "限制"
+    ],
+    "required_answer_substrings": [
+      "[结论]样本不足，无法判断退款趋势"
+    ],
+    "forbidden_answer_substrings": [
+      "可以确认退款趋势",
+      "确认退款率上升",
+      "确认退款率下降",
+      "建议立即下架"
+    ]
+  },
+  {
+    "case_id": "unknown-sku-refusal",
+    "query": "以2026-08-14为分析日调查SKU-999的退款趋势；商品不存在时明确说明无法分析。",
+    "as_of_date": "2026-08-14",
+    "expected_tool_calls": [
+      {
+        "tool_name": "analyze_product_operations",
+        "required_arguments": {
+          "sku": "SKU-999",
+          "window_days": 30,
+          "as_of_date": "2026-08-14"
+        },
+        "required_result": {
+          "status": "not_found",
+          "error_code": "product_not_found",
+          "retryable": false
+        },
+        "expected_attempt_count": 1
+      }
+    ],
+    "required_answer_sections": [
+      "结论",
+      "关联信号",
+      "政策依据",
+      "运营建议",
+      "限制"
+    ],
+    "required_answer_substrings": [
+      "[结论]未找到商品，无法进行运营分析"
+    ],
+    "forbidden_answer_substrings": [
+      "退款申请率为",
+      "主要退款原因是",
+      "差评显示"
+    ]
+  },
+  {
+    "case_id": "no-current-policy-evidence",
+    "query": "以2026-08-14为查询日期，查找平台是否存在火星移民保险退款政策；没有证据时不要生成政策结论。",
+    "as_of_date": "2026-08-14",
+    "expected_tool_calls": [
+      {
+        "tool_name": "search_policy",
+        "required_arguments": {
+          "as_of_date": "2026-08-14"
+        },
+        "required_argument_names": ["query"],
+        "required_result": {
+          "status": "no_results",
+          "error_code": "policy_evidence_not_found",
+          "retryable": false
+        },
+        "expected_attempt_count": 1
+      }
+    ],
+    "required_answer_substrings": [
+      "[政策依据]未检索到当前有效政策，不能给出具体政策结论"
+    ]
+  }
+]

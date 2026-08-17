@@ -72,6 +72,21 @@ def test_tool_executor_returns_completed_tool_result() -> None:
     assert outcome.attempts[0].retryable is False
 
 
+def test_tool_executor_exposes_reproducible_non_secret_configuration() -> None:
+    executor = ToolExecutor(
+        ToolRegistry(),
+        timeout_seconds=4.0,
+        max_retries=2,
+        retry_delay_seconds=0.5,
+    )
+
+    assert executor.evaluation_configuration() == {
+        "timeout_seconds": 4.0,
+        "max_retries": 2,
+        "retry_delay_seconds": 0.5,
+    }
+
+
 def test_tool_executor_raises_when_tool_exceeds_timeout() -> None:
     executor = build_executor(timeout_seconds=0.001)
 

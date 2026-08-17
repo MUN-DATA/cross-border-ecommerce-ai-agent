@@ -66,6 +66,20 @@ def load_policy_document(path: Path) -> PolicyDocument:
 # 先从磁盘读取json文件，然后使用pydantic的model_validate_json方法进行验证和转换
     return PolicyDocument.model_validate_json(path.read_text(encoding="utf-8"))
 
+
+def load_policy_documents(path: Path) -> list[PolicyDocument]:
+    """Load one policy JSON file or every policy JSON in one directory."""
+
+    policy_paths = sorted(path.glob("*.json")) if path.is_dir() else [path]
+    if not policy_paths:
+        raise ValueError("Policy corpus must contain at least one JSON document.")
+
+    documents = [load_policy_document(policy_path) for policy_path in policy_paths]
+    document_ids = [document.document_id for document in documents]
+    if len(document_ids) != len(set(document_ids)):
+        raise ValueError("Policy document IDs must be unique within one corpus.")
+    return documents
+
 # 把一份PolucyDocument转换成多个PolicyChunk
 def chunk_policy_document(document: PolicyDocument) -> list[PolicyChunk]:
     """Turn each short policy section into one stable, citable chunk."""
@@ -91,3 +105,22 @@ def chunk_policy_document(document: PolicyDocument) -> list[PolicyChunk]:
         )
         for section in document.sections
     ]
+
+
+def chunk_policy_documents(
+    documents: list[PolicyDocument],
+) -> list[PolicyChunk]:
+    """Chunk a validated policy corpus and reject global ID collisions."""
+
+    if not documents:
+        raise ValueError("At least one policy document is required.")
+
+    chunks = [
+        chunk
+        for document in documents
+        for chunk in chunk_policy_document(document)
+    ]
+    chunk_ids = [chunk.chunk_id for chunk in chunks]
+    if len(chunk_ids) != len(set(chunk_ids)):
+        raise ValueError("Policy chunk IDs must be unique within one corpus.")
+    return chunks

@@ -7,6 +7,8 @@ import pytest
 from sqlalchemy.sql.elements import TextClause
 
 from app.repositories.product_operations import (
+    _build_trend,
+    _percentage,
     build_operation_window_bounds,
     fetch_product_operations,
 )
@@ -73,6 +75,43 @@ class RecordingEngine:
     def connect(self) -> FakeConnectionContext:
         self.connect_count += 1
         return FakeConnectionContext(self.connection)
+
+
+@pytest.mark.parametrize(
+    ("numerator", "denominator", "expected"),
+    [
+        (1, 10, Decimal("10.00")),
+        (4, 10, Decimal("40.00")),
+        (0, 10, Decimal("0.00")),
+        (0, 0, None),
+    ],
+)
+def test_percentage_uses_exact_decimal_business_values(
+    numerator: int,
+    denominator: int,
+    expected: Decimal | None,
+) -> None:
+    assert _percentage(numerator, denominator) == expected
+
+
+@pytest.mark.parametrize(
+    ("previous", "current", "direction", "change"),
+    [
+        ("10.00", "40.00", "increased", "30.00"),
+        ("40.00", "10.00", "decreased", "-30.00"),
+        ("20.00", "20.00", "unchanged", "0.00"),
+    ],
+)
+def test_build_trend_classifies_representative_directions(
+    previous: str,
+    current: str,
+    direction: str,
+    change: str,
+) -> None:
+    assert _build_trend(Decimal(previous), Decimal(current)) == {
+        "direction": direction,
+        "rate_change_percentage_points": Decimal(change),
+    }
 
 
 def test_build_operation_window_bounds_uses_two_complete_business_windows() -> None:

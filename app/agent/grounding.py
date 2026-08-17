@@ -22,6 +22,15 @@ REQUIRED_OPERATIONS_ANSWER_SECTIONS = (
     "运营建议",
     "限制",
 )
+INSUFFICIENT_DATA_CONCLUSION = "[结论]样本不足，无法判断退款趋势"
+PRODUCT_NOT_FOUND_CONCLUSION = "[结论]未找到商品，无法进行运营分析"
+NO_POLICY_EVIDENCE_STATEMENT = (
+    "[政策依据]未检索到当前有效政策，不能给出具体政策结论"
+)
+POLICY_UNAVAILABLE_STATEMENT = (
+    "[政策依据]政策检索暂时不可用，不能给出具体政策结论"
+)
+PARTIAL_CAUSE_EVIDENCE_STATEMENT = "[关联信号]原因证据不足"
 
 
 def validate_final_answer(
@@ -31,6 +40,7 @@ def validate_final_answer(
     """Validate citations and the V2 operations-answer structure."""
 
     validate_grounded_citations(answer, observations)
+    _validate_business_outcome_language(answer, observations)
     has_operations_observation = any(
         observation.tool_name == "analyze_product_operations"
         for observation in observations
@@ -47,7 +57,6 @@ def validate_final_answer(
         raise InvalidPolicyCitationError(
             "Final operations answer omitted required sections."
         )
-
 
 def validate_policy_citations(
     answer: str,
@@ -127,6 +136,71 @@ def validate_grounded_citations(
     ):
         raise InvalidPolicyCitationError(
             "Final answer omitted required operations cause evidence."
+        )
+
+
+def _validate_business_outcome_language(
+    answer: str,
+    observations: list[AgentObservation],
+) -> None:
+    """Require deterministic refusal language for non-success outcomes."""
+
+    operations_statuses = {
+        observation.result.get("status")
+        for observation in observations
+        if observation.tool_name == "analyze_product_operations"
+    }
+    if (
+        "insufficient_data" in operations_statuses
+        and INSUFFICIENT_DATA_CONCLUSION not in answer
+    ):
+        raise InvalidPolicyCitationError(
+            "Final answer did not refuse an unsupported operations trend."
+        )
+    if (
+        "not_found" in operations_statuses
+        and PRODUCT_NOT_FOUND_CONCLUSION not in answer
+    ):
+        raise InvalidPolicyCitationError(
+            "Final answer did not report that the product was not found."
+        )
+
+    has_partial_operations_without_cause = any(
+        observation.tool_name == "analyze_product_operations"
+        and observation.result.get("status") == "success"
+        and observation.result.get("evidence_quality") == "partial"
+        and not any(
+            evidence_type in {"refund_reason", "review"}
+            for _, evidence_type in _extract_data_evidence(observation)
+        )
+        for observation in observations
+    )
+    if (
+        has_partial_operations_without_cause
+        and PARTIAL_CAUSE_EVIDENCE_STATEMENT not in answer
+    ):
+        raise InvalidPolicyCitationError(
+            "Final answer did not disclose missing cause evidence."
+        )
+
+    policy_statuses = {
+        observation.result.get("status")
+        for observation in observations
+        if observation.tool_name == "search_policy"
+    }
+    if (
+        "no_results" in policy_statuses
+        and NO_POLICY_EVIDENCE_STATEMENT not in answer
+    ):
+        raise InvalidPolicyCitationError(
+            "Final answer made no explicit no-policy-evidence statement."
+        )
+    if (
+        "error" in policy_statuses
+        and POLICY_UNAVAILABLE_STATEMENT not in answer
+    ):
+        raise InvalidPolicyCitationError(
+            "Final answer made no explicit policy-unavailable statement."
         )
 
 

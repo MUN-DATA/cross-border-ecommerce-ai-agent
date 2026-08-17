@@ -65,6 +65,15 @@ class ToolExecutor:
         self._retry_delay_seconds = retry_delay_seconds
         self._sleeper = sleeper
 
+    def evaluation_configuration(self) -> dict[str, float | int]:
+        """Expose non-secret execution limits for reproducible reports."""
+
+        return {
+            "timeout_seconds": self._timeout_seconds,
+            "max_retries": self._max_retries,
+            "retry_delay_seconds": self._retry_delay_seconds,
+        }
+
     def execute(
         self,
         name: str,

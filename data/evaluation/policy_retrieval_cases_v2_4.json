@@ -1,0 +1,254 @@
+[
+  {
+    "case_id": "quality-current-no-power",
+    "query": "2026年8月收到的设备完全没反应、无法开机，是否符合质量退款条件？",
+    "query_types": ["synonym", "temporal"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["quality-after-sales-v2#eligibility"],
+    "excluded_chunk_ids": ["quality-after-sales-v1#eligibility"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "quality-current-evidence",
+    "query": "功能故障申请质量售后时，照片以外什么情况下还要拍连续操作视频？",
+    "query_types": ["keyword-collision", "evidence"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["quality-after-sales-v2#evidence"],
+    "excluded_chunk_ids": ["quality-after-sales-v1#evidence"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "quality-current-application-number",
+    "query": "质量售后怎样才算正式提交成功，是填写故障描述就可以了吗？",
+    "query_types": ["process", "distractor"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["quality-after-sales-v2#application-process"],
+    "excluded_chunk_ids": ["quality-after-sales-v2#review-window"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "quality-history-eligibility",
+    "query": "2025年10月签收的商品功能失效，当时质量退款的申请期限是多少？",
+    "query_types": ["temporal", "version-conflict"],
+    "as_of_date": "2025-10-20",
+    "answerable": true,
+    "expected_chunk_ids": ["quality-after-sales-v1#eligibility"],
+    "excluded_chunk_ids": ["quality-after-sales-v2#eligibility"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "quality-history-evidence",
+    "query": "按2025年11月生效的规则，质量故障举证是否强制要求视频？",
+    "query_types": ["temporal", "negation", "version-conflict"],
+    "as_of_date": "2025-11-10",
+    "answerable": true,
+    "expected_chunk_ids": ["quality-after-sales-v1#evidence"],
+    "excluded_chunk_ids": ["quality-after-sales-v2#evidence"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "quality-current-review-window",
+    "query": "现在材料完整后，质量售后申请通常几个工作日审核完？",
+    "query_types": ["temporal", "keyword-collision"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["quality-after-sales-v2#review-window"],
+    "excluded_chunk_ids": ["quality-after-sales-v1#review-window"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "logistics-current-overdue",
+    "query": "2026年8月包裹刚超过承诺送达日期还没收到，需要再等三天才能核查吗？",
+    "query_types": ["temporal", "negation", "version-conflict"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["logistics-exception-v2#overdue"],
+    "excluded_chunk_ids": ["logistics-exception-v1#overdue"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "logistics-current-lost",
+    "query": "承运方说货物已经遗失并且不能继续派送，可以退未收到的商品吗？",
+    "query_types": ["synonym", "keyword-collision"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["logistics-exception-v2#lost-package"],
+    "excluded_chunk_ids": ["quality-after-sales-v2#eligibility"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "logistics-current-evidence",
+    "query": "物流轨迹没有标异常时，申请物流核查可以提交哪些证明？",
+    "query_types": ["evidence", "keyword-collision"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["logistics-exception-v2#evidence"],
+    "excluded_chunk_ids": ["quality-after-sales-v2#evidence"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "logistics-history-wait-three-days",
+    "query": "2026年5月订单超过承诺日期后，要经过多久才能提交物流异常咨询？",
+    "query_types": ["temporal", "version-conflict"],
+    "as_of_date": "2026-05-20",
+    "answerable": true,
+    "expected_chunk_ids": ["logistics-exception-v1#overdue"],
+    "excluded_chunk_ids": ["logistics-exception-v2#overdue"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "no-reason-basic-eligibility",
+    "query": "页面支持无理由退货，商品没用过也保持完好，签收七天内能退吗？",
+    "query_types": ["scope", "keyword-collision"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["no-reason-return-v1#eligibility"],
+    "excluded_chunk_ids": ["custom-goods-v1#no-reason-exclusion"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "no-reason-used-exclusion",
+    "query": "商品已经用过并留下无法恢复的痕迹，还能按七日无理由退货吗？",
+    "query_types": ["negation", "exception", "keyword-collision"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["no-reason-return-v1#used-goods"],
+    "excluded_chunk_ids": ["no-reason-return-v1#eligibility"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "no-reason-hygiene-unsealed",
+    "query": "贴身卫生商品的一次性封条已经拆开，是否还适用无理由退货？",
+    "query_types": ["scope", "negation", "exception"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["no-reason-return-v1#sealed-hygiene"],
+    "excluded_chunk_ids": ["no-reason-return-v1#eligibility"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "custom-no-reason-exclusion",
+    "query": "按我给的图案专门制作的商品，页面也标了定制，能七日无理由退货吗？",
+    "query_types": ["scope", "exception", "keyword-collision"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["custom-goods-v1#no-reason-exclusion"],
+    "excluded_chunk_ids": ["no-reason-return-v1#eligibility"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "custom-quality-exception",
+    "query": "定制商品通常不能无理由退货，但收到后无法正常使用，是否仍能按质量问题申请售后？",
+    "query_types": ["scope", "exception", "multi-evidence"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": [
+      "custom-goods-v1#quality-exception",
+      "quality-after-sales-v2#eligibility"
+    ],
+    "excluded_chunk_ids": ["custom-goods-v1#no-reason-exclusion"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "custom-confirmation-dispute",
+    "query": "商家做出的定制图案和我确认的不一致，平台会核对哪些下单记录？",
+    "query_types": ["scope", "evidence", "distractor"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["custom-goods-v1#confirmation-record"],
+    "excluded_chunk_ids": ["seller-service-v1#dispute-review"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "quality-eligibility-and-evidence",
+    "query": "新买的电器不能启动，我是否能申请质量退款，同时应该准备哪些照片或视频？",
+    "query_types": ["multi-evidence", "synonym", "keyword-collision"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": [
+      "quality-after-sales-v2#eligibility",
+      "quality-after-sales-v2#evidence"
+    ],
+    "excluded_chunk_ids": ["quality-after-sales-v1#evidence"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "logistics-lost-and-evidence",
+    "query": "包裹确认丢失后能否退款？物流轨迹没显示异常时还要交什么材料？",
+    "query_types": ["multi-evidence", "keyword-collision"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": [
+      "logistics-exception-v2#lost-package",
+      "logistics-exception-v2#evidence"
+    ],
+    "excluded_chunk_ids": ["logistics-exception-v1#evidence"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "seller-exact-code-response",
+    "query": "商家收到SVC-24售后通知后必须在多长时间内响应？",
+    "query_types": ["exact-identifier", "seller-scope"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["seller-service-v1#response-deadline"],
+    "excluded_chunk_ids": ["quality-after-sales-v2#review-window"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "seller-no-response-effect",
+    "query": "商家超时不处理售后，平台是否会自动认定买家的全部退款要求成立？",
+    "query_types": ["negation", "seller-scope", "distractor"],
+    "as_of_date": "2026-08-14",
+    "answerable": true,
+    "expected_chunk_ids": ["seller-service-v1#missing-response"],
+    "excluded_chunk_ids": ["seller-service-v1#response-deadline"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "unanswerable-return-shipping-fee",
+    "query": "质量问题退货时，寄回商品的运费最终由买家还是商家承担？",
+    "query_types": ["unanswerable", "near-domain"],
+    "as_of_date": "2026-08-14",
+    "answerable": false,
+    "expected_chunk_ids": [],
+    "excluded_chunk_ids": [],
+    "expected_tool_status": "no_results"
+  },
+  {
+    "case_id": "unanswerable-refund-arrival",
+    "query": "售后审核通过以后，退款资金具体几个工作日能到银行卡？",
+    "query_types": ["unanswerable", "near-domain", "distractor"],
+    "as_of_date": "2026-08-14",
+    "answerable": false,
+    "expected_chunk_ids": [],
+    "excluded_chunk_ids": [
+      "quality-after-sales-v2#review-window",
+      "logistics-exception-v2#investigation-window"
+    ],
+    "expected_tool_status": "no_results"
+  },
+  {
+    "case_id": "unanswerable-exchange-count",
+    "query": "同一个订单最多允许换货几次，第二次换货是否还需要重新举证？",
+    "query_types": ["unanswerable", "near-domain", "evidence"],
+    "as_of_date": "2026-08-14",
+    "answerable": false,
+    "expected_chunk_ids": [],
+    "excluded_chunk_ids": [],
+    "expected_tool_status": "no_results"
+  },
+  {
+    "case_id": "unanswerable-delivered-then-missing",
+    "query": "物流显示已经本人签收，但我回家后找不到包裹，平台是否直接按丢件退款？",
+    "query_types": ["unanswerable", "near-domain", "scope-conflict"],
+    "as_of_date": "2026-08-14",
+    "answerable": false,
+    "expected_chunk_ids": [],
+    "excluded_chunk_ids": ["logistics-exception-v2#lost-package"],
+    "expected_tool_status": "no_results"
+  }
+]

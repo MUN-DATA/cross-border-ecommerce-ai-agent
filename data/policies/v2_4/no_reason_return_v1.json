@@ -1,0 +1,31 @@
+{
+  "document_id": "no-reason-return-v1",
+  "title": "无理由退货与商品状态规则",
+  "source": "synthetic-portfolio-policy",
+  "platform": "synthetic-marketplace",
+  "policy_version": "1.0",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "sections": [
+    {
+      "section_id": "eligibility",
+      "heading": "七日无理由退货条件",
+      "content": "页面标注支持无理由退货且商品保持完好、不影响二次销售时，买家可以在签收后七日内申请无理由退货。"
+    },
+    {
+      "section_id": "used-goods",
+      "heading": "使用后影响二次销售",
+      "content": "商品已经明显使用、缺少主要配件或产生不可恢复使用痕迹时，不适用无理由退货；经确认的质量问题除外。"
+    },
+    {
+      "section_id": "sealed-hygiene",
+      "heading": "密封卫生商品",
+      "content": "贴身或卫生类商品拆除一次性密封包装后，不适用无理由退货；商品本身存在质量问题的除外。"
+    },
+    {
+      "section_id": "inspection",
+      "heading": "退回商品状态检查",
+      "content": "商家收到退回商品后会检查外观、配件、包装和使用痕迹，该检查用于判断是否影响二次销售。"
+    }
+  ]
+}

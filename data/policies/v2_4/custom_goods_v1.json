@@ -1,0 +1,26 @@
+{
+  "document_id": "custom-goods-v1",
+  "title": "定制商品售后适用规则",
+  "source": "synthetic-portfolio-policy",
+  "platform": "synthetic-marketplace",
+  "policy_version": "1.0",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "sections": [
+    {
+      "section_id": "no-reason-exclusion",
+      "heading": "定制商品无理由退货限制",
+      "content": "按照买家提供的文字、尺寸或图案制作，并在页面明确标注为定制的商品，不适用七日无理由退货。"
+    },
+    {
+      "section_id": "quality-exception",
+      "heading": "定制商品质量问题例外",
+      "content": "定制商品存在制作错误、破损、无法正常使用或与已确认定制内容明显不符时，仍可以按照质量问题规则申请售后。"
+    },
+    {
+      "section_id": "confirmation-record",
+      "heading": "定制内容确认记录",
+      "content": "发生定制内容争议时，平台会核对下单页面选项和买卖双方确认记录，以判断成品是否符合约定。"
+    }
+  ]
+}

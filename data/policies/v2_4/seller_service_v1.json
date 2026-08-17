@@ -1,0 +1,26 @@
+{
+  "document_id": "seller-service-v1",
+  "title": "商家售后处理规范",
+  "source": "synthetic-portfolio-policy",
+  "platform": "synthetic-marketplace",
+  "policy_version": "1.0",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "sections": [
+    {
+      "section_id": "response-deadline",
+      "heading": "商家响应时限 SVC-24",
+      "content": "商家收到编号为SVC-24的售后通知后，应在二十四小时内响应。该要求约束商家处理行为，不表示买家退款会在二十四小时内到账。"
+    },
+    {
+      "section_id": "missing-response",
+      "heading": "商家逾期未响应",
+      "content": "商家超过规定时限未响应售后申请时，平台可以依据现有买家材料继续处理，但不会因此自动认定全部退款主张成立。"
+    },
+    {
+      "section_id": "dispute-review",
+      "heading": "售后争议复核",
+      "content": "买卖双方对商品状态或举证材料存在争议时，可以申请平台复核；复核关注已有证据，不替代质量鉴定。"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "document_id": "logistics-exception-v2",
+  "title": "物流异常售后规则（当前版本）",
+  "source": "synthetic-portfolio-policy",
+  "platform": "synthetic-marketplace",
+  "policy_version": "2.0",
+  "effective_from": "2026-07-01",
+  "effective_to": null,
+  "sections": [
+    {
+      "section_id": "overdue",
+      "heading": "订单逾期未送达",
+      "content": "订单超过承诺送达日期仍未妥投时，买家可以立即发起物流异常核查，无需额外等待三日。"
+    },
+    {
+      "section_id": "lost-package",
+      "heading": "包裹确认丢失",
+      "content": "承运方确认包裹遗失、毁损或已经无法继续派送后，买家可以申请对应未收商品退款。"
+    },
+    {
+      "section_id": "evidence",
+      "heading": "物流异常举证材料",
+      "content": "系统已有承运轨迹异常记录时无需买家重复上传证明；轨迹未标记异常时，可提交承运方通知或沟通截图。"
+    },
+    {
+      "section_id": "investigation-window",
+      "heading": "物流核查时限",
+      "content": "平台通常在发起核查后的两个工作日内更新物流调查结果；该时限不代表退款到账时间。"
+    }
+  ]
+}

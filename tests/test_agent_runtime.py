@@ -1,8 +1,12 @@
 from time import sleep
 from typing import Literal
+from unittest.mock import Mock
 
 from pydantic import BaseModel
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import OperationalError
 
+import app.tools.product_operations as operations_tool_module
 from app.agent.contracts import (
     AgentDecision,
     AgentFinalAnswer,
@@ -15,6 +19,7 @@ from app.agent.runtime import AgentRuntime
 from app.agent.persistence import AgentRunPersistenceError
 from app.tools.base import BaseTool, ToolDefinition
 from app.tools.executor import ToolExecutor
+from app.tools.product_operations import ProductOperationsTool
 from app.tools.registry import ToolRegistry
 
 
@@ -184,6 +189,31 @@ def test_agent_runtime_executes_tool_then_returns_final_answer() -> None:
     assert final_trace.result == {"answer": "final answer from evidence"}
     assert final_trace.tool_duration_ms is None
     assert final_trace.status == "completed"
+
+
+def test_agent_runtime_exposes_non_secret_evaluation_configuration() -> None:
+    runtime = AgentRuntime(
+        build_registry(),
+        ScriptedDecisionProvider([]),
+        max_steps=3,
+        tool_executor=ToolExecutor(
+            build_registry(),
+            timeout_seconds=2.5,
+            max_retries=2,
+            retry_delay_seconds=0.25,
+        ),
+    )
+
+    assert runtime.evaluation_configuration() == {
+        "decision_provider": "ScriptedDecisionProvider",
+        "model_name": None,
+        "max_steps": 3,
+        "tool_executor": {
+            "timeout_seconds": 2.5,
+            "max_retries": 2,
+            "retry_delay_seconds": 0.25,
+        },
+    }
 
 
 def test_agent_runtime_fails_after_maximum_steps() -> None:
@@ -398,6 +428,60 @@ def test_agent_runtime_records_retry_attempts_in_one_step() -> None:
         "completed",
     ]
     assert tool_trace.attempts[0].error_code == "temporary_unavailable"
+
+
+def test_agent_runtime_fails_after_operations_database_retry_limit(
+    monkeypatch,
+) -> None:
+    def raise_database_error(_engine, **_parameters):
+        raise OperationalError("SELECT", {}, Exception("connection lost"))
+
+    monkeypatch.setattr(
+        operations_tool_module,
+        "fetch_product_operations",
+        raise_database_error,
+    )
+    provider = ScriptedDecisionProvider(
+        [
+            AgentToolCall(
+                tool_name="analyze_product_operations",
+                arguments={
+                    "sku": "SKU-001",
+                    "window_days": 30,
+                    "as_of_date": "2026-08-14",
+                },
+            )
+        ]
+    )
+    registry = ToolRegistry()
+    registry.register(ProductOperationsTool(Mock(spec=Engine)))
+    runtime = AgentRuntime(
+        registry,
+        provider,
+        tool_executor=ToolExecutor(
+            registry,
+            max_retries=1,
+            retry_delay_seconds=0,
+        ),
+    )
+
+    state = runtime.run(
+        AgentRequest(
+            query="分析SKU-001退款趋势",
+            as_of_date="2026-08-14",
+        )
+    )
+
+    assert state.status == AgentRunStatus.FAILED
+    assert state.error_code == "database_unavailable"
+    assert len(state.observations) == 1
+    assert state.observations[0].result["status"] == "error"
+    assert len(state.trace_steps) == 1
+    assert state.trace_steps[0].status == "failed"
+    assert state.trace_steps[0].error_code == "database_unavailable"
+    assert [
+        attempt.error_code for attempt in state.trace_steps[0].attempts
+    ] == ["database_unavailable", "database_unavailable"]
 
 
 def test_agent_runtime_persists_finished_state_when_store_is_configured() -> None:

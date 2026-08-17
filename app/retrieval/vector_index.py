@@ -16,7 +16,7 @@ class EmbeddingProvider(Protocol):
 
 
 class PolicySearchMatch(BaseModel):
-    """One retrieved policy chunk and its similarity score."""
+    """One retrieved policy chunk and its bounded strategy score."""
 
     model_config = ConfigDict(extra="forbid")
 

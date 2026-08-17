@@ -1,0 +1,60 @@
+{
+  "evaluation_name": "v2-operations-extended-postgres-baseline",
+  "evaluated_date": "2026-08-16",
+  "truth_dataset": "data/evaluation/product_operations_truth_cases.json",
+  "truth_dataset_version": "2026-08-16",
+  "database": "PostgreSQL 16 Alpine in isolated Docker Compose project",
+  "application_path": "application ToolRegistry -> analyze_product_operations -> Repository -> PostgreSQL",
+  "seed_initialization": "passed",
+  "seed_second_execution": {
+    "status": "passed",
+    "insert_results": "all INSERT 0 0",
+    "meaning": "the fixed-ID seed made no duplicate inserts"
+  },
+  "cases": [
+    {
+      "sku": "SKU-007",
+      "previous_rate_percent": "40.00",
+      "current_rate_percent": "10.00",
+      "direction": "decreased",
+      "change_percentage_points": "-30.00",
+      "evidence_quality": "sufficient",
+      "passed": true
+    },
+    {
+      "sku": "SKU-008",
+      "previous_rate_percent": "20.00",
+      "current_rate_percent": "20.00",
+      "direction": "unchanged",
+      "change_percentage_points": "0.00",
+      "evidence_quality": "sufficient",
+      "passed": true
+    },
+    {
+      "sku": "SKU-009",
+      "previous_rate_percent": "30.00",
+      "current_rate_percent": "0.00",
+      "direction": "decreased",
+      "change_percentage_points": "-30.00",
+      "evidence_quality": "partial",
+      "passed": true
+    },
+    {
+      "sku": "SKU-010",
+      "previous_eligible_order_line_count": 10,
+      "current_eligible_order_line_count": 2,
+      "status": "insufficient_data",
+      "error_code": "insufficient_history",
+      "trend": null,
+      "passed": true
+    }
+  ],
+  "passed_cases": 4,
+  "total_cases": 4,
+  "boundaries": [
+    "All business records are synthetic portfolio data.",
+    "The check used a new isolated Compose data volume and did not use a production database.",
+    "The check did not call OpenAI or a real embedding provider.",
+    "The result proves the four added fixed cases, not arbitrary production data accuracy."
+  ]
+}

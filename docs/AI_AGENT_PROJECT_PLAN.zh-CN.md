@@ -33,13 +33,14 @@
 
 > “分析商品 2 的经营风险，并结合适用的售后政策给出建议。”
 
-V2目标演示问题（Planned，尚未实现）：
+V2当前核心演示问题（V2-2已在明确测试边界内验证，V2-3固定集评估已完成）：
 
 > “分析 SKU-001 最近 30 天退款率上升的原因，结合差评内容和当前有效的平台售后政策给出可验证的运营建议。”
 
 V2 的时间窗、退款率、证据、输出和失败语义统一以
 [V2 电商运营风险调查任务契约](V2_OPERATIONS_INVESTIGATION_CONTRACT.zh-CN.md)为准。
-该契约属于当前已确认方向，不代表对应 Tool 或 Evaluation 已经实现。
+该契约中的数据真值、Repository、Tool与Grounding已经实现并在各自边界内验证；
+Evaluation v2的8条固定合成Case已完成真实模型3轮重复基线，24/24 case-run通过。
 
 V2目标路径：
 
@@ -278,6 +279,11 @@ Verified；真实 OpenAI 选择稳定性和 Evaluation v2 属于 V2-3。
 验收门槛：评估可以主动识别错误 Tool、错误参数、错误数字、过期/伪造引用、漏答与
 错误强答；回归报告含模型、数据集、Prompt/配置、运行次数、延迟和明确边界。
 
+2026-08-16验证结果：8条固定合成Case在`gpt-5.6-luna`、真实PostgreSQL与真实Embedding
+配置下重复3轮，24/24 case-run通过，3轮整轮通过率为1.0，平均单案例约4.04秒；报告
+记录数据集/Prompt哈希及非敏感Runtime配置。该固定集尚未采集Token/成本，不能外推为
+生产准确率或开放式语义质量。V2-3在此边界内标记为Verified。
+
 业务价值：把 Demo 变成可度量的质量闭环。技术与岗位价值：直接对应 Agent/RAG
 评估、稳定性和工程落地要求。
 
@@ -297,9 +303,36 @@ Verified；真实 OpenAI 选择稳定性和 Evaluation v2 属于 V2-3。
 5. 增加检索轮数、Token/成本预算、参数脱敏和更清晰的恢复 Trace；驱动级 SQL/HTTP 超时
    排在固定等待超时之后。
 
-验收门槛：新策略必须在同一困难集上优于 V2-3 基线，并报告质量、延迟和成本变化；
+验收门槛：新策略必须在同一困难集上优于 V2-4A 纯向量基线，并报告质量、延迟和成本变化；
 重试、查询改写、降级和拒答在 Trace 中可区分。达到该门槛后，才能准确表述为已验证
 的有限 Agentic RAG / Error Recovery 能力。
+
+2026-08-17阶段检查点：V2-4A已建立7份合成政策、24个Chunk和24个固定困难Case，
+覆盖关键词重合、同义表达、新旧版本、范围/例外冲突、干扰Chunk、多证据和近领域
+无答案。使用本地`BAAI/bge-small-zh-v1.5`保存纯向量基线：Recall@1/3/5为
+0.875/0.975/0.975，MRR@5为0.975，nDCG@5为0.9622；当前`0.64`阈值的无答案拒答率
+为0.25、假阳性率为0.75，正负Top-1分数间隔为-0.0719。热检索本地单进程P95约
+5.11ms。该结果只证明固定合成困难集中的纯向量基线，不代表生产准确率或线上P95；
+Hybrid、Reranker和Agentic RAG仍未实现。V2-4A在确定性单元测试与真实本地Embedding
+边界内标记为Verified，下一步进入V2-4B并保持同一数据集与指标口径。
+
+2026-08-17 V2-4B检查点：新增无外部依赖的确定性中文二元组BM25、Vector/BM25
+Top-10两路召回和RRF（`k=60`）融合，纯向量与Hybrid可由同一评估入口切换。相同固定集
+上Hybrid的Recall@3/5从0.975提高到1.0、nDCG@5从0.9622提高到0.9815，Top-5排除
+Chunk出现率从0.5417降到0.4167；配对本地热检索P95从约2.87ms增加到约3.62ms。
+由于归一化RRF分数不是余弦相似度，当前0.64阈值只作诊断；Hybrid未解决否定/例外
+Top-1和无答案拒答，应用默认Backend继续使用Vector。V2-4B在固定合成集排名质量与
+真实本地Embedding边界内标记为Verified，下一步进入有收益门槛的V2-4C Reranker实验。
+
+2026-08-17 V2-4C检查点：新增可替换Reranker协议，并用本地
+`BAAI/bge-reranker-base` ONNX Cross-Encoder对Hybrid RRF Top-10候选二次排序。
+相同语料、Case与真值哈希下，Recall@1从0.875提高到0.925，Recall@3/5保持1.0，
+MRR@5从0.975提高到1.0，nDCG@5从0.9815提高到0.9960，并修正已使用商品例外条款
+的Top-1错误；但Top-5排除Chunk出现率从0.4167升至0.5，无答案假阳性率仍为1.0。
+缓存命中后的本地热检索P95约164.57ms，首次模型/索引初始化约1.75秒；首次模型下载
+运行约263秒，不能与普通冷启动推理混称。V2-4C因存在可测排序收益而保留为可切换
+评估策略，在固定合成集真实本地模型边界内标记为Verified；应用默认仍为Vector，
+下一步进入V2-4D证据充分性与有界查询改写。
 
 ### V2-5：Safe Text-to-SQL 安全闭环（7–10 个有效工作日）
 
@@ -357,19 +390,23 @@ Demo、简历和面试准备。
 | Controlled SQL Analytics Tool | Verified（Mock 单元测试 + 真实 PostgreSQL 集成） | 当前 `get_product_risk`；覆盖成功与未找到 |
 | Safe Text-to-SQL | Planned | 后续独立能力 |
 | 普通 RAG v1 | Verified（检索评估 + 隔离测试 + 真实联合集成） | 9题检索Recall@1为1.0；固定RAG真实生成与引用校验通过；真实OpenAI + PostgreSQL + Embedding Agent固定任务集成通过；不等于大规模真实数据质量 |
+| V2-4A困难检索集与纯向量基线 | Verified（确定性单元测试 + 固定合成集真实本地Embedding） | 7份政策、24个Chunk、24个Case；Recall@1/3/5为0.875/0.975/0.975，无答案拒答率0.25，热检索本地P95约5.11ms；不代表生产准确率或线上P95 |
+| V2-4B Hybrid Search/RRF | Verified（确定性单元测试 + 固定合成集真实本地Embedding） | 中文二元组BM25 + Vector Top-10经RRF融合；Recall@3/5为1.0、nDCG@5为0.9815、Top-5排除Chunk出现率0.4167；无答案拒答未改善，应用默认仍为Vector |
+| V2-4C Reranker | Verified（确定性单元测试 + 固定合成集真实本地Embedding/Reranker） | 本地BGE Cross-Encoder重排RRF Top-10；Recall@1为0.925、MRR@5为1.0、nDCG@5为0.9960；Top-5排除Chunk出现率升至0.5且无答案假阳性率仍为1.0；热P95约164.57ms，应用默认仍为Vector |
 | Agent Loop / Harness | In Progress | OpenAI决策Provider、SQL+RAG链路、引用校验、重复调用阻止、单Tool等待超时、有限重试、结构化Trace与Run持久化已在各自边界验证；真实固定联合任务集成已通过，驱动级硬超时、指数退避和降级恢复尚未验证 |
 | 有限 Tool 重试 | Verified（单元测试） | `retryable=true`时最多额外尝试1次，重试前固定等待0.1秒，同一Step记录多个Attempt；验证临时失败后恢复、达到上限停止、不可重试结果不重复；线程超时不自动重试 |
 | 基础 Tracing | Verified（Runtime单元测试 + API隔离测试） | Run起止/总耗时与逐步决策、Tool输入结果、Attempt、耗时、状态和错误码；终态持久化见下一行，尚未脱敏或采集Token/成本 |
 | Agent Run持久化 | Verified（隔离测试 + 真实PostgreSQL集成） | 三层SQL迁移、单事务Repository、Store协议、Runtime/API装配已完成；真实验证1个Run、2个Step、2个Attempt写入与JSONB回读并清理；尚无历史查询API、脱敏和保留策略 |
 | Agent任务 Evaluation v1 | Verified（单元测试 + 真实固定基线） | 3条合成固定任务真实运行3/3通过，完成率、Tool选择/参数和引用指标均为1.0；仅证明当前模型/Prompt/数据配置下的小型基线，不代表真实用户准确率或重复运行稳定性 |
+| Agent任务 Evaluation v2 | Verified（确定性单元测试 + 真实模型3轮固定基线） | 8条固定Case覆盖上升联合任务、下降、不变、原因证据不足、前/当前窗口样本不足、SKU不存在和无有效政策；确定性负例覆盖错误Tool/参数/数字/引用/终态/重试/强答；`gpt-5.6-luna`配合真实PostgreSQL与真实Embedding重复3轮，24/24 case-run通过、整轮通过率1.0、平均单案例约4.04秒；报告记录数据集/Prompt哈希和非敏感Runtime配置，Token/成本尚未采集，不代表生产准确率 |
 | Docker Compose V1 基础配置 | Verified（本地Compose集成冒烟） | Apple Silicon Docker Desktop真实构建通过；API/PostgreSQL均healthy，非root API进程、原3个初始化SQL、数据库健康检查和商品风险真实HTTP查询已验证；不等于生产部署、真实OpenAI容器链路或多架构验证 |
-| V2运营调查数据真值 | Verified（隔离Compose真实PostgreSQL） | `004_v2_operations_seed.sql`经空数据卷初始化及重复执行幂等验证；真实查询验证前一窗口10行/1退款=10%、当前窗口10行/4退款=40%、上升30个百分点，原因75%/25%、差评顺序和跨期排除均符合固定真值 |
+| V2运营调查数据真值 | Verified（Golden Truth单元测试 + 隔离Compose真实PostgreSQL） | SKU-001真实验证10%→40%、上升30个百分点及原因/差评/跨期排除；V2-3新增SKU-007下降、SKU-008不变、SKU-009部分原因证据、SKU-010当前窗口不足，均通过算术自校验和隔离应用Registry→Tool→真实PostgreSQL断言；空卷初始化与种子第二次执行幂等通过，不代表任意真实业务数据准确率 |
 | V2运营调查Repository | Verified（单元测试 + 隔离Compose真实PostgreSQL） | 显式业务时区双窗口、参数化SKU查询、成交状态过滤、跨期退款排除、Decimal指标、原因分布与稳定差评顺序已验证 |
 | V2运营调查Tool | Verified（单元测试 + 隔离应用Registry/真实PostgreSQL） | `analyze_product_operations`严格限制固定30天和声明字段；映射success/not_found/insufficient_data/error，生成趋势/原因/评论稳定证据ID，并已注册到应用Agent |
-| V2数据与政策Grounding | Verified（单元测试 + API隔离 + Compose隔离集成） | 同一Run统一分析日期；政策版本/生效区间过滤；拒绝未知或漏引的数据/政策证据；运营答案固定五段结构；隔离集成未调用真实OpenAI或真实Embedding，选择稳定性待Evaluation v2 |
+| V2数据与政策Grounding | Verified（单元测试 + API隔离 + Compose真实模型固定评估） | 同一Run统一分析日期；政策版本/生效区间过滤；拒绝未知或漏引的数据/政策证据；运营答案固定五段结构；真实OpenAI、PostgreSQL与Embedding的8条固定Case重复3轮均通过，不代表开放域Grounding质量 |
 | README 收尾 | Verified（文档复核 + 本地Compose冒烟） | 已纠正能力边界并包含Docker、本地运行、测试命令和已知限制；健康检查、Tool发现、真实PostgreSQL成功路径与422失败路径已复验 |
 | Demo Runbook / 视频 | Deferred | 当前不投入演示稿、录制、剪辑或发布；投递前再按需要完成 |
-| Agentic RAG | Deferred | 等阶段 3–4 |
+| Agentic RAG | Planned | V2-4D进入证据充分性、最多一次改写、最多两次检索与有界拒答 |
 | Redis / Codebase Tool | Deferred | 等主链路稳定 |
 
 状态证据命令（2026-08-05）：
@@ -378,7 +415,7 @@ Demo、简历和面试准备。
 conda run -n ecommerce-agent python -m pytest -q -p no:cacheprovider
 ```
 
-默认测试结果：`119 passed, 7 skipped, 1 warning`。集成测试默认跳过，警告来自
+默认测试结果：`176 passed, 7 skipped, 1 warning`。集成测试默认跳过，警告来自
 FastAPI/Starlette TestClient弃用提示。
 
 真实PostgreSQL集成验证：
@@ -429,6 +466,13 @@ conda run -n ecommerce-agent python -m scripts.evaluate_agent_tasks
 引用准确率和任务通过率均为1.0；3个Run均已持久化。报告见
 `data/evaluation/reports/agent_task_baseline_2026-08-09.json`。该结果不证明真实用户任务
 准确率、答案逐句有依据性、并发性能或多次运行方差。
+
+真实Agent任务Evaluation v2重复基线（2026-08-16）：8条固定合成Case使用
+`gpt-5.6-luna`、真实PostgreSQL与真实Embedding重复3轮，24/24 case-run通过，3轮整轮
+通过率、Tool选择/参数/结果、重试、数据/政策引用、答案结构/内容和Run终态指标均为
+1.0，平均单案例约4.04秒。报告见
+`data/evaluation/reports/agent_task_v2_real_baseline_3runs_2026-08-16.json`。该结果不证明
+真实用户准确率或开放式答案逐句语义质量，且当前Trace尚未采集Token与成本。
 
 ## 7. JD 能力—项目证据映射
 

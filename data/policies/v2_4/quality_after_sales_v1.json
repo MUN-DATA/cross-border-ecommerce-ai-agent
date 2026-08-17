@@ -1,0 +1,26 @@
+{
+  "document_id": "quality-after-sales-v1",
+  "title": "商品质量售后规则（历史版本）",
+  "source": "synthetic-portfolio-policy",
+  "platform": "synthetic-marketplace",
+  "policy_version": "1.0",
+  "effective_from": "2025-01-01",
+  "effective_to": "2025-12-31",
+  "sections": [
+    {
+      "section_id": "eligibility",
+      "heading": "质量问题退款条件",
+      "content": "商品存在破裂、功能失效或与页面描述明显不符时，买家可以在签收后十五日内提交质量退款或退货退款申请。"
+    },
+    {
+      "section_id": "evidence",
+      "heading": "质量问题举证材料",
+      "content": "申请人应上传能够显示商品整体和故障位置的照片，并填写故障现象说明；历史版本不强制要求视频。"
+    },
+    {
+      "section_id": "review-window",
+      "heading": "质量申请审核时限",
+      "content": "材料完整后，平台通常在五个工作日内完成质量售后申请审核。"
+    }
+  ]
+}

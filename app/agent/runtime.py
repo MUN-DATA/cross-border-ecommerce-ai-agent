@@ -39,6 +39,17 @@ class AgentRuntime:
         self._tool_executor = tool_executor or ToolExecutor(tool_registry)
         self._run_store = run_store
 
+    def evaluation_configuration(self) -> dict[str, object]:
+        """Expose non-secret runtime settings required to compare reports."""
+
+        model_name = getattr(self._decision_provider, "model_name", None)
+        return {
+            "decision_provider": type(self._decision_provider).__name__,
+            "model_name": model_name,
+            "max_steps": self._max_steps,
+            "tool_executor": self._tool_executor.evaluation_configuration(),
+        }
+
     def run(self, request: AgentRequest) -> AgentRunState:
         """Run until the provider answers, a step limit is hit, or work fails."""
 
@@ -235,6 +246,15 @@ class AgentRuntime:
 
             tool_duration_ms = self._elapsed_ms(tool_started)
             serialized_result = tool_outcome.result.model_dump(mode="json")
+            terminal_operations_error = (
+                decision.tool_name == "analyze_product_operations"
+                and serialized_result.get("status") == "error"
+            )
+            terminal_operations_error_code = (
+                str(serialized_result.get("error_code") or "internal_error")
+                if terminal_operations_error
+                else None
+            )
             trace_attempts = [
                 AgentTraceAttempt(
                     attempt_number=attempt.attempt_number,
@@ -267,9 +287,25 @@ class AgentRuntime:
                     decision_duration_ms=decision_duration_ms,
                     tool_duration_ms=tool_duration_ms,
                     attempts=trace_attempts,
-                    status="completed",
+                    status=(
+                        "failed" if terminal_operations_error else "completed"
+                    ),
+                    error_code=terminal_operations_error_code,
                 )
             )
+            if terminal_operations_error:
+                return self._finish(
+                    self._fail(
+                        state,
+                        error_code=terminal_operations_error_code
+                        or "internal_error",
+                        message=(
+                            "The operations data dependency could not "
+                            "complete the requested analysis."
+                        ),
+                    ),
+                    run_started,
+                )
             state.status = AgentRunStatus.OBSERVATION_READY
 
         return self._finish(

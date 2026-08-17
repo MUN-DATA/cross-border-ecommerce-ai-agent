@@ -448,6 +448,39 @@ def test_agent_run_returns_503_when_tool_times_out(monkeypatch) -> None:
     assert response.json()["error_code"] == "tool_timeout"
 
 
+def test_agent_run_returns_503_when_operations_database_is_unavailable(
+    monkeypatch,
+) -> None:
+    def return_database_failure(request) -> AgentRunState:
+        return AgentRunState(
+            request=request,
+            status="failed",
+            step_count=1,
+            error_code="database_unavailable",
+            message=(
+                "The operations data dependency could not complete "
+                "the requested analysis."
+            ),
+        )
+
+    monkeypatch.setattr(
+        main_module.agent_runtime,
+        "run",
+        return_database_failure,
+    )
+
+    response = client.post(
+        "/agent/runs",
+        json={
+            "query": "分析SKU-001退款趋势",
+            "as_of_date": "2026-08-14",
+        },
+    )
+
+    assert response.status_code == 503
+    assert response.json()["error_code"] == "database_unavailable"
+
+
 def test_agent_run_returns_503_when_persistence_fails(monkeypatch) -> None:
     def return_unpersisted_result(request) -> AgentRunState:
         return AgentRunState(

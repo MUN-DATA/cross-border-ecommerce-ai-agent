@@ -8,6 +8,7 @@ from app.retrieval.policy_documents import (
     PolicyDocument,
     PolicySection,
     chunk_policy_document,
+    load_policy_documents,
     load_policy_document,
 )
 
@@ -95,3 +96,19 @@ def test_policy_document_rejects_reversed_effective_period() -> None:
                 )
             ],
         )
+
+
+def test_load_policy_documents_rejects_duplicate_document_ids(
+    tmp_path: Path,
+) -> None:
+    policy_json = POLICY_PATH.read_text(encoding="utf-8")
+    (tmp_path / "first.json").write_text(policy_json, encoding="utf-8")
+    (tmp_path / "second.json").write_text(policy_json, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="document IDs must be unique"):
+        load_policy_documents(tmp_path)
+
+
+def test_load_policy_documents_rejects_empty_directory(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="at least one JSON"):
+        load_policy_documents(tmp_path)

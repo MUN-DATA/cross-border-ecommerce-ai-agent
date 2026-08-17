@@ -97,3 +97,67 @@ def test_application_registry_exposes_product_operations_against_postgres() -> N
     assert result.evidence[0].evidence_id == (
         "data:product-operations:SKU-001:2026-08-14:trend"
     )
+
+
+@pytest.mark.parametrize(
+    (
+        "sku",
+        "previous_rate",
+        "current_rate",
+        "direction",
+        "change",
+        "evidence_quality",
+    ),
+    [
+        ("SKU-007", "40.00", "10.00", "decreased", "-30.00", "sufficient"),
+        ("SKU-008", "20.00", "20.00", "unchanged", "0.00", "sufficient"),
+        ("SKU-009", "30.00", "0.00", "decreased", "-30.00", "partial"),
+    ],
+)
+def test_v2_representative_trends_match_postgres_truth(
+    sku: str,
+    previous_rate: str,
+    current_rate: str,
+    direction: str,
+    change: str,
+    evidence_quality: str,
+) -> None:
+    result = application_tool_registry.invoke(
+        "analyze_product_operations",
+        {
+            "sku": sku,
+            "window_days": 30,
+            "as_of_date": "2026-08-14",
+        },
+    )
+
+    assert result.status == "success"
+    assert result.evidence_quality == evidence_quality
+    assert result.data is not None
+    assert result.data.previous_period.refund_request_line_rate_percent == Decimal(
+        previous_rate
+    )
+    assert result.data.current_period.refund_request_line_rate_percent == Decimal(
+        current_rate
+    )
+    assert result.data.trend is not None
+    assert result.data.trend.direction == direction
+    assert result.data.trend.rate_change_percentage_points == Decimal(change)
+
+
+def test_current_window_insufficient_history_matches_postgres_truth() -> None:
+    result = application_tool_registry.invoke(
+        "analyze_product_operations",
+        {
+            "sku": "SKU-010",
+            "window_days": 30,
+            "as_of_date": "2026-08-14",
+        },
+    )
+
+    assert result.status == "insufficient_data"
+    assert result.error_code == "insufficient_history"
+    assert result.data is not None
+    assert result.data.previous_period.eligible_order_line_count == 10
+    assert result.data.current_period.eligible_order_line_count == 2
+    assert result.data.trend is None

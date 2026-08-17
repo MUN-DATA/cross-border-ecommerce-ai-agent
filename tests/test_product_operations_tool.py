@@ -170,13 +170,22 @@ def test_product_operations_tool_returns_not_found(monkeypatch) -> None:
     assert result.retryable is False
 
 
+@pytest.mark.parametrize(
+    ("current_count", "previous_count"),
+    [(10, 2), (2, 10)],
+)
 def test_product_operations_tool_suppresses_conclusions_when_history_is_short(
     monkeypatch,
+    current_count: int,
+    previous_count: int,
 ) -> None:
     monkeypatch.setattr(
         tool_module,
         "fetch_product_operations",
-        lambda _engine, **_parameters: build_repository_row(previous_count=2),
+        lambda _engine, **_parameters: build_repository_row(
+            current_count=current_count,
+            previous_count=previous_count,
+        ),
     )
     tool = ProductOperationsTool(Mock(spec=Engine))
 
@@ -190,7 +199,10 @@ def test_product_operations_tool_suppresses_conclusions_when_history_is_short(
     assert result.status == "insufficient_data"
     assert result.error_code == "insufficient_history"
     assert result.data is not None
-    assert result.data.previous_period.eligible_order_line_count == 2
+    assert min(
+        result.data.previous_period.eligible_order_line_count,
+        result.data.current_period.eligible_order_line_count,
+    ) == 2
     assert result.data.trend is None
     assert result.data.refund_reason_breakdown == []
     assert result.data.negative_review_evidence == []

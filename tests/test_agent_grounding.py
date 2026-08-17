@@ -2,6 +2,11 @@ import pytest
 
 from app.agent.contracts import AgentObservation
 from app.agent.grounding import (
+    INSUFFICIENT_DATA_CONCLUSION,
+    NO_POLICY_EVIDENCE_STATEMENT,
+    PARTIAL_CAUSE_EVIDENCE_STATEMENT,
+    POLICY_UNAVAILABLE_STATEMENT,
+    PRODUCT_NOT_FOUND_CONCLUSION,
     validate_final_answer,
     validate_grounded_citations,
     validate_policy_citations,
@@ -184,4 +189,156 @@ def test_operations_answer_requires_fixed_sections() -> None:
         validate_final_answer(
             f"退款申请率上升。{citation}",
             [build_operations_observation()],
+        )
+
+
+def build_refusal_answer(conclusion: str, policy_statement: str) -> str:
+    return (
+        f"{conclusion}。\n"
+        "[关联信号]没有足够数据支持关联信号。\n"
+        f"{policy_statement}。\n"
+        "[运营建议]建议核对商品和数据范围。\n"
+        "[限制]当前证据不足。"
+    )
+
+
+@pytest.mark.parametrize(
+    ("status", "required_conclusion"),
+    [
+        ("insufficient_data", INSUFFICIENT_DATA_CONCLUSION),
+        ("not_found", PRODUCT_NOT_FOUND_CONCLUSION),
+    ],
+)
+def test_operations_answer_accepts_required_refusal_language(
+    status: str,
+    required_conclusion: str,
+) -> None:
+    validate_final_answer(
+        build_refusal_answer(
+            required_conclusion,
+            "[政策依据]本任务未检索政策",
+        ),
+        [build_operations_observation(status=status)],
+    )
+
+
+@pytest.mark.parametrize("status", ["insufficient_data", "not_found"])
+def test_operations_answer_rejects_unsupported_strong_conclusion(
+    status: str,
+) -> None:
+    with pytest.raises(ValueError, match="did not"):
+        validate_final_answer(
+            build_refusal_answer(
+                "[结论]退款率明显上升，建议立即下架",
+                "[政策依据]本任务未检索政策",
+            ),
+            [build_operations_observation(status=status)],
+        )
+
+
+def test_operations_answer_requires_no_policy_evidence_statement() -> None:
+    observations = [
+        build_operations_observation(),
+        build_policy_observation([]),
+    ]
+    metric_id = "data:product-operations:SKU-001:2026-08-14:trend"
+    answer = (
+        f"[结论]退款率上升。[{metric_id}]\n"
+        "[关联信号]当前只有趋势证据。\n"
+        f"{NO_POLICY_EVIDENCE_STATEMENT}。\n"
+        "[运营建议]建议人工核查适用规则。\n"
+        "[限制]不能形成具体政策结论。"
+    )
+
+    validate_final_answer(answer, observations)
+
+    with pytest.raises(ValueError, match="no-policy-evidence"):
+        validate_final_answer(
+            answer.replace(
+                NO_POLICY_EVIDENCE_STATEMENT,
+                "[政策依据]该商品可以直接退款",
+            ),
+            observations,
+        )
+
+
+def test_policy_only_answer_requires_no_policy_evidence_statement() -> None:
+    observations = [build_policy_observation([])]
+
+    validate_final_answer(
+        f"{NO_POLICY_EVIDENCE_STATEMENT}。建议人工核查。",
+        observations,
+    )
+
+    with pytest.raises(ValueError, match="no-policy-evidence"):
+        validate_final_answer(
+            "[政策依据]该商品符合退款政策。",
+            observations,
+        )
+
+
+def test_operations_answer_requires_policy_unavailable_statement() -> None:
+    policy_error = AgentObservation(
+        step_number=2,
+        tool_name="search_policy",
+        arguments={"query": "质量问题", "as_of_date": "2026-08-14"},
+        result={
+            "status": "error",
+            "error_code": "retrieval_unavailable",
+            "retryable": True,
+        },
+    )
+    metric_id = "data:product-operations:SKU-001:2026-08-14:trend"
+    answer = (
+        f"[结论]退款率上升。[{metric_id}]\n"
+        "[关联信号]当前只有趋势证据。\n"
+        f"{POLICY_UNAVAILABLE_STATEMENT}。\n"
+        "[运营建议]待检索恢复后核查政策。\n"
+        "[限制]政策依赖当前不可用。"
+    )
+
+    validate_final_answer(
+        answer,
+        [build_operations_observation(), policy_error],
+    )
+
+
+def test_operations_answer_requires_partial_cause_evidence_disclosure() -> None:
+    observation = build_operations_observation(
+        evidence_quality="partial"
+    ).model_copy(
+        update={
+            "result": {
+                "status": "success",
+                "evidence_quality": "partial",
+                "evidence": [
+                    {
+                        "evidence_id": (
+                            "data:product-operations:"
+                            "SKU-009:2026-08-14:trend"
+                        ),
+                        "evidence_type": "metric",
+                    }
+                ],
+            }
+        }
+    )
+    metric_id = "data:product-operations:SKU-009:2026-08-14:trend"
+    answer = (
+        f"[结论]退款率下降30个百分点。[{metric_id}]\n"
+        f"{PARTIAL_CAUSE_EVIDENCE_STATEMENT}。\n"
+        "[政策依据]本任务未检索政策。\n"
+        "[运营建议]继续收集原因与评论。\n"
+        "[限制]不能判断下降原因。"
+    )
+
+    validate_final_answer(answer, [observation])
+
+    with pytest.raises(ValueError, match="missing cause evidence"):
+        validate_final_answer(
+            answer.replace(
+                PARTIAL_CAUSE_EVIDENCE_STATEMENT,
+                "[关联信号]主要原因是质量问题",
+            ),
+            [observation],
         )
