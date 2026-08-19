@@ -1,0 +1,221 @@
+{
+  "evaluation_name": "agentic-policy-retrieval-v2-4d",
+  "evaluated_at": "2026-08-18T12:11:00.037978+00:00",
+  "strategy": "vector",
+  "case_dataset": "data/evaluation/policy_retrieval_cases_v2_4.json",
+  "case_dataset_sha256": "276774f8f8fca60445fb138d9409cde35ce5717c0d830b6524713a0eb15a0456",
+  "case_dataset_size": 24,
+  "evaluated_case_count": 3,
+  "evaluated_case_ids": [
+    "quality-current-no-power",
+    "custom-quality-exception",
+    "unanswerable-refund-arrival"
+  ],
+  "policy_corpus": "data/policies/v2_4",
+  "policy_corpus_sha256": "d8d15aa57fd0e3cd70aafaab6c2a1cbe46424a8d0ae7f8496a78f36552ffcc28",
+  "embedding_model": "BAAI/bge-small-zh-v1.5",
+  "reranker_model": null,
+  "assessment_configuration": {
+    "provider": "GenerationPolicyEvidenceAssessmentProvider",
+    "generation_provider": "OpenAIResponsesProvider",
+    "model_name": "gpt-5.6-luna",
+    "prompt_sha256": "b28458b60e259c26b93fe6a1d1d38d5ab5cbf5ae4dda00a7effc51813834cc31"
+  },
+  "retrieval_configuration": {
+    "top_k": 5,
+    "min_score": -1.0,
+    "candidate_k": null,
+    "rrf_k": null,
+    "rerank_top_n": null
+  },
+  "controller_configuration": {
+    "assessment_provider": "GenerationPolicyEvidenceAssessmentProvider",
+    "max_retrievals": 2,
+    "max_rewrites": 1,
+    "timeout_seconds": 5.0
+  },
+  "usage": {
+    "paid_model_calls": 3,
+    "input_tokens": 2959,
+    "output_tokens": 308,
+    "total_tokens": 3267,
+    "cost_usd": null,
+    "cost_note": "Token usage is collected when exposed by the provider; model pricing is not hard-coded."
+  },
+  "report": {
+    "total_cases": 3,
+    "answerable_cases": 2,
+    "unanswerable_cases": 1,
+    "correct_cases": 0,
+    "outcome_accuracy": 0.0,
+    "answerable_acceptance_rate": 0.5,
+    "answerable_correct_rate": 0.0,
+    "answerable_false_rejection_rate": 0.0,
+    "no_answer_rejection_rate": 0.0,
+    "no_answer_false_positive_rate": 0.0,
+    "error_rate": 0.6666666666666666,
+    "mean_expected_evidence_recall": 0.5,
+    "excluded_chunk_selection_rate": 0.3333333333333333,
+    "rewritten_cases": 1,
+    "rewrite_trigger_rate": 0.3333333333333333,
+    "rewrite_gain_rate": 0.0,
+    "rewrite_harm_rate": 0.0,
+    "mean_retrieval_count": 1.3333333333333333,
+    "mean_rewrite_count": 0.3333333333333333,
+    "duration_mean_ms": 9090.209781999998,
+    "duration_p50_ms": 5338.8090859999975,
+    "duration_p95_ms": 18099.629717,
+    "cases": [
+      {
+        "case_id": "quality-current-no-power",
+        "query_types": [
+          "synonym",
+          "temporal"
+        ],
+        "answerable": true,
+        "status": "error",
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#eligibility"
+        ],
+        "selected_chunk_ids": [],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#eligibility",
+            "no-reason-return-v1#eligibility",
+            "seller-service-v1#response-deadline",
+            "quality-after-sales-v2#review-window",
+            "no-reason-return-v1#used-goods"
+          ]
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 18099.629717,
+        "expected_evidence_recall": 0.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": false,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": true,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": false,
+        "failure_reasons": [
+          "error",
+          "missing_expected_evidence"
+        ]
+      },
+      {
+        "case_id": "custom-quality-exception",
+        "query_types": [
+          "scope",
+          "exception",
+          "multi-evidence"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "expected_chunk_ids": [
+          "custom-goods-v1#quality-exception",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "selected_chunk_ids": [
+          "custom-goods-v1#quality-exception",
+          "quality-after-sales-v2#eligibility",
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "custom-goods-v1#quality-exception",
+            "quality-after-sales-v2#eligibility",
+            "custom-goods-v1#no-reason-exclusion",
+            "no-reason-return-v1#used-goods",
+            "no-reason-return-v1#eligibility"
+          ]
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 3832.190542999996,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": false,
+        "failure_reasons": [
+          "excluded_evidence_selected"
+        ]
+      },
+      {
+        "case_id": "unanswerable-refund-arrival",
+        "query_types": [
+          "unanswerable",
+          "near-domain",
+          "distractor"
+        ],
+        "answerable": false,
+        "status": "error",
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#review-window",
+          "logistics-exception-v2#investigation-window"
+        ],
+        "selected_chunk_ids": [],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#review-window",
+            "seller-service-v1#response-deadline",
+            "seller-service-v1#missing-response",
+            "no-reason-return-v1#eligibility",
+            "logistics-exception-v2#investigation-window"
+          ],
+          [
+            "quality-after-sales-v2#review-window",
+            "seller-service-v1#response-deadline",
+            "logistics-exception-v2#investigation-window",
+            "logistics-exception-v2#overdue",
+            "quality-after-sales-v2#eligibility"
+          ]
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 5338.8090859999975,
+        "expected_evidence_recall": null,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": false,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": true,
+        "rewrite_triggered": true,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": false,
+        "failure_reasons": [
+          "error"
+        ]
+      }
+    ]
+  },
+  "boundaries": [
+    "Fixed synthetic policy corpus and queries only.",
+    "Metrics do not represent production answer accuracy.",
+    "Expected and excluded truth is used only after each run.",
+    "Latency is local single-process wall-clock time, not load testing.",
+    "The total timeout is cooperative and cannot cancel blocked calls.",
+    "Cost is not calculated because model pricing is not versioned here."
+  ]
+}

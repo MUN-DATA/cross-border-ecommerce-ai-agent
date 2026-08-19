@@ -31,6 +31,42 @@ POLICY_UNAVAILABLE_STATEMENT = (
     "[政策依据]政策检索暂时不可用，不能给出具体政策结论"
 )
 PARTIAL_CAUSE_EVIDENCE_STATEMENT = "[关联信号]原因证据不足"
+_CITATION_LABELS = ("数据证据ID", "政策证据ID")
+
+
+def normalize_observed_citation_format(
+    answer: str,
+    observations: list[AgentObservation],
+) -> str:
+    """Canonicalize syntax only for evidence observed in the current Run."""
+
+    observed_ids = {
+        chunk_id
+        for observation in observations
+        if observation.tool_name == "search_policy"
+        for chunk_id in _extract_chunk_ids(observation)
+    }
+    observed_ids.update(
+        evidence_id
+        for observation in observations
+        if observation.tool_name == "analyze_product_operations"
+        for evidence_id, _ in _extract_data_evidence(observation)
+    )
+    normalized = answer
+    for evidence_id in sorted(observed_ids, key=len, reverse=True):
+        escaped_id = re.escape(evidence_id)
+        normalized = re.sub(
+            rf"\[\s*{escaped_id}\s*\]",
+            f"[{evidence_id}]",
+            normalized,
+        )
+        for label in _CITATION_LABELS:
+            normalized = re.sub(
+                rf"\[{re.escape(label)}\]\s*{escaped_id}",
+                f"[{evidence_id}]",
+                normalized,
+            )
+    return normalized
 
 
 def validate_final_answer(

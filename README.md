@@ -25,6 +25,14 @@ Trace 持久化与离线评估。
   评估入口；在同一困难集上保存Vector/Hybrid质量与本地延迟对比；
 - V2-4C Reranker：使用本地`BAAI/bge-reranker-base` ONNX Cross-Encoder对RRF
   Top-10候选二次排序，并保存同一固定集上的质量、候选污染与延迟对比；
+- V2-4D有界政策检索：独立控制器可在每轮检索后结构化判断直接采用证据、改写一次或
+  拒答，选择性合并跨轮互补证据并记录Trace；固定24题真实判断模型评估已保存；
+- V2-4D离线评分器：复用同一24 Case真值，在控制器运行结束后测量有答案正确/误拒答、
+  无答案拒答/假阳性、最终证据、改写收益/伤害、轮数和端到端延迟；真值不会传给运行时；
+- V2-4D真实评估入口：可装配Vector/Hybrid/Reranked Backend、Responses判断Provider、
+  有界控制器和评分器，保存数据/语料/Prompt哈希、非敏感配置与Token；
+- V2-4E联合回归：在固定哈希不变的前提下复跑三种检索策略，并联合校验V2-4D政策
+  检索与V2-3 Agent任务；版本化报告的五项回归门禁全部通过；
 - Agent Runtime：动态工具选择、统一分析日期、最大步数、重复调用阻止、等待超时、
   有限重试、数据/政策双 Grounding 和结构化 Trace；
 - Agent Run、Step、Attempt 三层 Trace 的 PostgreSQL 单事务持久化；
@@ -36,9 +44,10 @@ Docker Compose 的 API + PostgreSQL 本地运行配置已通过真实构建与�
 两个容器健康、数据库初始化完成，API 健康检查、数据库连接和商品风险查询成功。
 该边界属于本地 Compose 验证，不等于生产部署验证。
 
-当前默认测试基线为 `176 passed, 7 skipped, 1 warning`。集成测试默认跳过，具体验证边界见
-[项目总纲](docs/AI_AGENT_PROJECT_PLAN.zh-CN.md)。安全 Text-to-SQL、Agentic RAG、
-驱动级硬超时、Trace 脱敏和生产部署仍未实现。
+当前默认测试基线为`208 passed, 7 skipped, 1 warning`，集成测试默认跳过。具体验证
+边界见[项目总纲](docs/AI_AGENT_PROJECT_PLAN.zh-CN.md)。V2-4在固定合成集、本地检索
+模型、真实判断模型与真实Agent三轮联合回归边界内为Verified；默认API接入、安全Text-to-SQL、
+驱动级硬超时、Trace持久化/脱敏和生产部署仍未完成。
 
 ## 架构与数据流
 
@@ -238,6 +247,59 @@ Top-5排除Chunk出现率从0.4167升至0.5，无答案假阳性率仍为1.0，�
 高于Hybrid的约3.62ms；首次下载运行约263秒，缓存命中后的首次模型/索引初始化约
 1.75秒。应用默认Backend继续保持Vector，待V2-4D与联合回归后再决定运行时策略。
 
+V2-4D的`BoundedAgenticPolicyRetriever`调用现有`search_policy`，
+再由可替换的证据判断Provider返回`answer`、`rewrite`或`abstain`。默认预算为最多2次
+检索、最多1次改写、总计5秒；最终回答只能采用本轮真实返回且被明确选中的Chunk。
+每轮Query、检索状态、候选Chunk、耗时和判断结果会进入本次结果Trace。该总时限目前
+是调用前后的协作式检查，不能中断已经阻塞的Backend或模型调用；真实评估脚本使用
+30秒总预算。Trace也尚未写入现有Agent Run持久化。
+
+V2-4D离线评分器只把`query`、`top_k`和`as_of_date`交给控制器，待运行结束后才使用
+`expected_chunk_ids`与`excluded_chunk_ids`评分，避免运行时读取答案。指标同时包含
+有答案误拒答与无答案假阳性：固定24 Case上的“全部拒答”反例虽然能把无答案假阳性率
+降到0，但会误拒全部20个有答案Case，整体正确率仅为4/24。该反例证明评分契约能阻止
+用“全部拒答”刷单项指标。
+
+V2-4D真实评估脚本已完成Mock装配、安全门和真实固定集运行。脚本默认
+`min_score=-1.0`，让充分性判断Provider审查Top-K候选，而不是继续使用未校准的
+`0.64`分数提前拒答。真实运行必须同时满足专用环境开关、命令行付费确认和进程中已
+注入API Key；Key值不会写入报告。报告记录模型调用数和Provider返回的Token用量，
+但不硬编码可能变化的价格，因此`cost_usd`暂为空。最终报告
+`agentic_policy_vector_v2_4d_real_verified_2026-08-18.json`在固定24题上得到24/24；
+有答案正确率、无答案拒答率和expected证据Recall均为1.0，假阳性、排除证据选择和
+错误率均为0。共29次判断模型调用、44,224 Token，P50约1.66秒、P95约3.09秒。
+这只是当前合成集与单轮真实运行结果，不代表生产准确率、稳定性或线上延迟。
+
+V2-4E继续复用相同的24题、24个Chunk和语料哈希，重新运行Vector、Hybrid与
+Hybrid + Reranker。三种策略的Recall/MRR/nDCG、拒答和排除Chunk质量签名均与原基线
+一致；本轮本地热P95分别约5.27ms、6.02ms和461.29ms，延迟只作当前环境观测，不设为
+跨机器硬门禁。随后复核V2-4D最终24/24报告，并用真实PostgreSQL、Embedding与
+`gpt-5.6-luna`重跑Agent Evaluation v2三轮，最终24/24 case-run通过、三轮整轮通过率
+及全部确定性维度均为1.0，平均单Case约4.52秒。联合报告见
+`data/evaluation/reports/v2_4e_joint_regression_2026-08-19.json`；Token/成本未采集的
+Agent任务报告仍记为未知，不是零成本。
+
+本轮还暴露了两类工程故障：旧PostgreSQL持久卷不会自动执行后来新增的
+`004_v2_operations_seed.sql`，导致第一次回归仅9/24；补种并通过7项真实数据库集成
+测试后恢复到22/24，剩余两次失败是模型把真实证据ID写成`[ id ]`或
+`[数据证据ID]id`。Runtime现在仅对本轮已观察ID做确定性格式规范化，虚构ID仍会被
+Grounding拒绝。两份失败报告保留为诊断证据，未覆盖或修改固定Case。
+
+得到新窗口明确付费授权后，可先只运行3个冒烟Case（该命令会产生费用）：
+
+```bash
+RUN_AGENTIC_POLICY_EVALUATION=1 \
+conda run -n ecommerce-agent \
+python -m scripts.evaluate_agentic_policy_retrieval \
+  --strategy vector \
+  --case-id quality-current-no-power \
+  --case-id custom-quality-exception \
+  --case-id unanswerable-refund-arrival \
+  --confirm-paid-model
+```
+
+移除`--case-id`后会运行完整24 Case；在冒烟、失败Trace和预计调用量复核前不应直接执行。
+
 真实 OpenAI + PostgreSQL + Embedding Agent 联合测试（会产生费用）：
 
 ```bash
@@ -250,15 +312,23 @@ tests/integration/test_openai_agent_run.py
 显式运行 Agent Evaluation v2（默认固定集；会产生费用并持久化 Run）：
 
 ```bash
-conda run -n ecommerce-agent python -m scripts.evaluate_agent_tasks --runs 3
+RUN_AGENT_TASK_EVALUATION=1 \
+conda run -n ecommerce-agent python -m scripts.evaluate_agent_tasks \
+  --runs 3 \
+  --confirm-paid-model
 ```
+
+该入口必须同时具备环境开关、`--confirm-paid-model` 和进程内注入的
+`OPENAI_API_KEY` 才会执行，避免误触发真实付费模型；密钥值不会写入报告。
 
 `--runs 3` 表示每个 Case 重复三次，用于报告逐 Case 稳定性和整轮全通过率；不应只看
 一次运行。回放 V1 历史数据集时显式传入：
 
 ```bash
+RUN_AGENT_TASK_EVALUATION=1 \
 conda run -n ecommerce-agent python -m scripts.evaluate_agent_tasks \
-  --cases data/evaluation/agent_task_cases.json
+  --cases data/evaluation/agent_task_cases.json \
+  --confirm-paid-model
 ```
 
 2026-08-09 的 V1 固定合成基线为 3/3 任务通过，完成率、工具选择、关键参数与
@@ -278,6 +348,10 @@ Prompt哈希、模型/Runtime配置、重复次数、失败类型和延迟，并
 `data/evaluation/reports/agent_task_v2_real_baseline_3runs_2026-08-16.json`。该结论只适用于
 当前模型、Prompt、Runtime配置和固定合成Case；尚未采集Token/成本，也不代表生产任务
 准确率或开放式答案逐句语义质量。V2-3在此验证边界内完成。
+
+2026-08-19的V2-4E回归保持相同Case和Prompt SHA-256，最终再次得到24/24、三轮整轮
+通过率1.0，平均单Case约4.52秒。报告见
+`data/evaluation/reports/agent_task_v2_v2_4e_final_verified_3runs_2026-08-19.json`。
 
 ## 关键目录
 

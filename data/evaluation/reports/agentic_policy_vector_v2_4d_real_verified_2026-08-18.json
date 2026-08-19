@@ -1,0 +1,2151 @@
+{
+  "evaluation_name": "agentic-policy-retrieval-v2-4d",
+  "evaluated_at": "2026-08-18T12:39:17.505007+00:00",
+  "strategy": "vector",
+  "case_dataset": "data/evaluation/policy_retrieval_cases_v2_4.json",
+  "case_dataset_sha256": "276774f8f8fca60445fb138d9409cde35ce5717c0d830b6524713a0eb15a0456",
+  "case_dataset_size": 24,
+  "evaluated_case_count": 24,
+  "evaluated_case_ids": [
+    "quality-current-no-power",
+    "quality-current-evidence",
+    "quality-current-application-number",
+    "quality-history-eligibility",
+    "quality-history-evidence",
+    "quality-current-review-window",
+    "logistics-current-overdue",
+    "logistics-current-lost",
+    "logistics-current-evidence",
+    "logistics-history-wait-three-days",
+    "no-reason-basic-eligibility",
+    "no-reason-used-exclusion",
+    "no-reason-hygiene-unsealed",
+    "custom-no-reason-exclusion",
+    "custom-quality-exception",
+    "custom-confirmation-dispute",
+    "quality-eligibility-and-evidence",
+    "logistics-lost-and-evidence",
+    "seller-exact-code-response",
+    "seller-no-response-effect",
+    "unanswerable-return-shipping-fee",
+    "unanswerable-refund-arrival",
+    "unanswerable-exchange-count",
+    "unanswerable-delivered-then-missing"
+  ],
+  "policy_corpus": "data/policies/v2_4",
+  "policy_corpus_sha256": "d8d15aa57fd0e3cd70aafaab6c2a1cbe46424a8d0ae7f8496a78f36552ffcc28",
+  "embedding_model": "BAAI/bge-small-zh-v1.5",
+  "reranker_model": null,
+  "assessment_configuration": {
+    "provider": "GenerationPolicyEvidenceAssessmentProvider",
+    "generation_provider": "OpenAIResponsesProvider",
+    "model_name": "gpt-5.6-luna",
+    "max_output_tokens": 1000,
+    "max_generation_attempts": 2,
+    "prompt_sha256": "a6cc03628013c2804f2cb2e626377253b1b4fea8b7cf8d80369a24b70447fea8"
+  },
+  "retrieval_configuration": {
+    "top_k": 5,
+    "min_score": -1.0,
+    "candidate_k": null,
+    "rrf_k": null,
+    "rerank_top_n": null
+  },
+  "controller_configuration": {
+    "assessment_provider": "GenerationPolicyEvidenceAssessmentProvider",
+    "max_retrievals": 2,
+    "max_rewrites": 1,
+    "timeout_seconds": 30.0
+  },
+  "usage": {
+    "paid_model_calls": 29,
+    "input_tokens": 42379,
+    "output_tokens": 1845,
+    "total_tokens": 44224,
+    "cost_usd": null,
+    "cost_note": "Token usage is collected when exposed by the provider; model pricing is not hard-coded."
+  },
+  "report": {
+    "total_cases": 24,
+    "answerable_cases": 20,
+    "unanswerable_cases": 4,
+    "correct_cases": 24,
+    "outcome_accuracy": 1.0,
+    "answerable_acceptance_rate": 1.0,
+    "answerable_correct_rate": 1.0,
+    "answerable_false_rejection_rate": 0.0,
+    "no_answer_rejection_rate": 1.0,
+    "no_answer_false_positive_rate": 0.0,
+    "error_rate": 0.0,
+    "mean_expected_evidence_recall": 1.0,
+    "excluded_chunk_selection_rate": 0.0,
+    "rewritten_cases": 5,
+    "rewrite_trigger_rate": 0.20833333333333334,
+    "rewrite_gain_rate": 0.2,
+    "rewrite_harm_rate": 0.0,
+    "mean_retrieval_count": 1.2083333333333333,
+    "mean_rewrite_count": 0.20833333333333334,
+    "duration_mean_ms": 1977.9496050833386,
+    "duration_p50_ms": 1657.9721680000148,
+    "duration_p95_ms": 3094.3460010000763,
+    "cases": [
+      {
+        "case_id": "quality-current-no-power",
+        "query_types": [
+          "synonym",
+          "temporal"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "规则明确规定无法正常使用的商品可在签收后七日内申请质量退款。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#eligibility"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#eligibility",
+            "no-reason-return-v1#eligibility",
+            "seller-service-v1#response-deadline",
+            "quality-after-sales-v2#review-window",
+            "no-reason-return-v1#used-goods"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "2026年8月收到的设备完全没反应、无法开机，是否符合质量退款条件？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "no-reason-return-v1#eligibility",
+              "seller-service-v1#response-deadline",
+              "quality-after-sales-v2#review-window",
+              "no-reason-return-v1#used-goods"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "no-reason-return-v1#eligibility",
+              "seller-service-v1#response-deadline",
+              "quality-after-sales-v2#review-window",
+              "no-reason-return-v1#used-goods"
+            ],
+            "search_duration_ms": 237.3856670000123,
+            "assessment": {
+              "decision": "answer",
+              "reason": "规则明确规定无法正常使用的商品可在签收后七日内申请质量退款。",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v2#eligibility"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1924.0688340000816
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 2161.5042930000072,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "quality-current-evidence",
+        "query_types": [
+          "keyword-collision",
+          "evidence"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "政策明确规定照片无法说明功能故障时，需补充连续操作视频。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v2#evidence"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#evidence",
+            "quality-after-sales-v2#application-process",
+            "seller-service-v1#dispute-review",
+            "no-reason-return-v1#used-goods",
+            "custom-goods-v1#quality-exception"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "功能故障申请质量售后时，照片以外什么情况下还要拍连续操作视频？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#evidence",
+              "quality-after-sales-v2#application-process",
+              "seller-service-v1#dispute-review",
+              "no-reason-return-v1#used-goods",
+              "custom-goods-v1#quality-exception"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#evidence",
+              "quality-after-sales-v2#application-process",
+              "seller-service-v1#dispute-review",
+              "no-reason-return-v1#used-goods",
+              "custom-goods-v1#quality-exception"
+            ],
+            "search_duration_ms": 3.8747090000015305,
+            "assessment": {
+              "decision": "answer",
+              "reason": "政策明确规定照片无法说明功能故障时，需补充连续操作视频。",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v2#evidence"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1334.025084000018
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1337.9483330000994,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "quality-current-application-number",
+        "query_types": [
+          "process",
+          "distractor"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "规则明确要求填写故障描述、提交凭证并生成售后单号，单纯填写描述不算提交成功。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#application-process"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#review-window"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v2#application-process"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#application-process",
+            "quality-after-sales-v2#evidence",
+            "quality-after-sales-v2#eligibility",
+            "quality-after-sales-v2#review-window",
+            "seller-service-v1#dispute-review"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "质量售后怎样才算正式提交成功，是填写故障描述就可以了吗？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#application-process",
+              "quality-after-sales-v2#evidence",
+              "quality-after-sales-v2#eligibility",
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#dispute-review"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#application-process",
+              "quality-after-sales-v2#evidence",
+              "quality-after-sales-v2#eligibility",
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#dispute-review"
+            ],
+            "search_duration_ms": 16.87800000001971,
+            "assessment": {
+              "decision": "answer",
+              "reason": "规则明确要求填写故障描述、提交凭证并生成售后单号，单纯填写描述不算提交成功。",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v2#application-process"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 2112.464708999937
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 2129.4222930000615,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "quality-history-eligibility",
+        "query_types": [
+          "temporal",
+          "version-conflict"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "适用规则明确规定功能失效商品可在签收后十五日内申请质量退款。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v1#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v1#eligibility"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v1#eligibility",
+            "quality-after-sales-v1#review-window",
+            "logistics-exception-v1#lost-package",
+            "logistics-exception-v1#overdue",
+            "quality-after-sales-v1#evidence"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "2025年10月签收的商品功能失效，当时质量退款的申请期限是多少？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v1#eligibility",
+              "quality-after-sales-v1#review-window",
+              "logistics-exception-v1#lost-package",
+              "logistics-exception-v1#overdue",
+              "quality-after-sales-v1#evidence"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v1#eligibility",
+              "quality-after-sales-v1#review-window",
+              "logistics-exception-v1#lost-package",
+              "logistics-exception-v1#overdue",
+              "quality-after-sales-v1#evidence"
+            ],
+            "search_duration_ms": 10.58795899996312,
+            "assessment": {
+              "decision": "answer",
+              "reason": "适用规则明确规定功能失效商品可在签收后十五日内申请质量退款。",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v1#eligibility"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1379.562832999909
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1390.2345420000302,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "quality-history-evidence",
+        "query_types": [
+          "temporal",
+          "negation",
+          "version-conflict"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "质量故障举证明确列出照片和说明，且明示历史版本不强制要求视频。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#evidence"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v1#evidence",
+            "quality-after-sales-v1#review-window",
+            "quality-after-sales-v1#eligibility",
+            "logistics-exception-v1#evidence",
+            "logistics-exception-v1#overdue"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "按2025年11月生效的规则，质量故障举证是否强制要求视频？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v1#evidence",
+              "quality-after-sales-v1#review-window",
+              "quality-after-sales-v1#eligibility",
+              "logistics-exception-v1#evidence",
+              "logistics-exception-v1#overdue"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v1#evidence",
+              "quality-after-sales-v1#review-window",
+              "quality-after-sales-v1#eligibility",
+              "logistics-exception-v1#evidence",
+              "logistics-exception-v1#overdue"
+            ],
+            "search_duration_ms": 19.938416999934816,
+            "assessment": {
+              "decision": "answer",
+              "reason": "质量故障举证明确列出照片和说明，且明示历史版本不强制要求视频。",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v1#evidence"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 2280.3673339999477
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 2300.3593750000846,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "quality-current-review-window",
+        "query_types": [
+          "temporal",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "政策明确说明材料完整后通常在三个工作日内完成质量售后申请审核。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#review-window"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#review-window"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v2#review-window"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#review-window",
+            "quality-after-sales-v2#application-process",
+            "quality-after-sales-v2#eligibility",
+            "seller-service-v1#dispute-review",
+            "no-reason-return-v1#inspection"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "现在材料完整后，质量售后申请通常几个工作日审核完？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#review-window",
+              "quality-after-sales-v2#application-process",
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#dispute-review",
+              "no-reason-return-v1#inspection"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#review-window",
+              "quality-after-sales-v2#application-process",
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#dispute-review",
+              "no-reason-return-v1#inspection"
+            ],
+            "search_duration_ms": 19.07145899997431,
+            "assessment": {
+              "decision": "answer",
+              "reason": "政策明确说明材料完整后通常在三个工作日内完成质量售后申请审核。",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v2#review-window"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1874.211626000033
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1893.4162090000655,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "logistics-current-overdue",
+        "query_types": [
+          "temporal",
+          "negation",
+          "version-conflict"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "规则明确规定超过承诺送达日期即可立即核查，无需额外等待三日。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "logistics-exception-v2#overdue"
+        ],
+        "excluded_chunk_ids": [
+          "logistics-exception-v1#overdue"
+        ],
+        "selected_chunk_ids": [
+          "logistics-exception-v2#overdue"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "logistics-exception-v2#overdue",
+            "quality-after-sales-v2#review-window",
+            "logistics-exception-v2#investigation-window",
+            "logistics-exception-v2#lost-package",
+            "seller-service-v1#response-deadline"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "2026年8月包裹刚超过承诺送达日期还没收到，需要再等三天才能核查吗？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "logistics-exception-v2#overdue",
+              "quality-after-sales-v2#review-window",
+              "logistics-exception-v2#investigation-window",
+              "logistics-exception-v2#lost-package",
+              "seller-service-v1#response-deadline"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "logistics-exception-v2#overdue",
+              "quality-after-sales-v2#review-window",
+              "logistics-exception-v2#investigation-window",
+              "logistics-exception-v2#lost-package",
+              "seller-service-v1#response-deadline"
+            ],
+            "search_duration_ms": 17.78662499998518,
+            "assessment": {
+              "decision": "answer",
+              "reason": "规则明确规定超过承诺送达日期即可立即核查，无需额外等待三日。",
+              "supporting_chunk_ids": [
+                "logistics-exception-v2#overdue"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1580.9330839999802
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1598.7620429999652,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "logistics-current-lost",
+        "query_types": [
+          "synonym",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "承运方确认遗失或无法继续派送时，可申请未收到商品退款。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "logistics-exception-v2#lost-package"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "selected_chunk_ids": [
+          "logistics-exception-v2#lost-package"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "logistics-exception-v2#lost-package",
+            "logistics-exception-v2#overdue",
+            "logistics-exception-v2#evidence",
+            "seller-service-v1#missing-response",
+            "quality-after-sales-v2#eligibility"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "承运方说货物已经遗失并且不能继续派送，可以退未收到的商品吗？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "logistics-exception-v2#overdue",
+              "logistics-exception-v2#evidence",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "logistics-exception-v2#overdue",
+              "logistics-exception-v2#evidence",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "search_duration_ms": 20.247124999968946,
+            "assessment": {
+              "decision": "answer",
+              "reason": "承运方确认遗失或无法继续派送时，可申请未收到商品退款。",
+              "supporting_chunk_ids": [
+                "logistics-exception-v2#lost-package"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1366.4014590000306
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1386.713208999936,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "logistics-current-evidence",
+        "query_types": [
+          "evidence",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "轨迹未标异常时，可提交承运方通知或沟通截图作为证明。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "logistics-exception-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#evidence"
+        ],
+        "selected_chunk_ids": [
+          "logistics-exception-v2#evidence"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "logistics-exception-v2#evidence",
+            "logistics-exception-v2#overdue",
+            "logistics-exception-v2#investigation-window",
+            "quality-after-sales-v2#evidence",
+            "seller-service-v1#dispute-review"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "物流轨迹没有标异常时，申请物流核查可以提交哪些证明？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "logistics-exception-v2#evidence",
+              "logistics-exception-v2#overdue",
+              "logistics-exception-v2#investigation-window",
+              "quality-after-sales-v2#evidence",
+              "seller-service-v1#dispute-review"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "logistics-exception-v2#evidence",
+              "logistics-exception-v2#overdue",
+              "logistics-exception-v2#investigation-window",
+              "quality-after-sales-v2#evidence",
+              "seller-service-v1#dispute-review"
+            ],
+            "search_duration_ms": 19.661792000079004,
+            "assessment": {
+              "decision": "answer",
+              "reason": "轨迹未标异常时，可提交承运方通知或沟通截图作为证明。",
+              "supporting_chunk_ids": [
+                "logistics-exception-v2#evidence"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1620.1148339999918
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1639.81795899997,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "logistics-history-wait-three-days",
+        "query_types": [
+          "temporal",
+          "version-conflict"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "规则明确规定超过承诺送达日三日仍未妥投即可提交物流异常咨询。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "logistics-exception-v1#overdue"
+        ],
+        "excluded_chunk_ids": [
+          "logistics-exception-v2#overdue"
+        ],
+        "selected_chunk_ids": [
+          "logistics-exception-v1#overdue"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "logistics-exception-v1#overdue",
+            "logistics-exception-v1#evidence",
+            "quality-after-sales-v2#review-window",
+            "seller-service-v1#response-deadline",
+            "no-reason-return-v1#eligibility"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "2026年5月订单超过承诺日期后，要经过多久才能提交物流异常咨询？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "logistics-exception-v1#overdue",
+              "logistics-exception-v1#evidence",
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#response-deadline",
+              "no-reason-return-v1#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "logistics-exception-v1#overdue",
+              "logistics-exception-v1#evidence",
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#response-deadline",
+              "no-reason-return-v1#eligibility"
+            ],
+            "search_duration_ms": 13.986749999958192,
+            "assessment": {
+              "decision": "answer",
+              "reason": "规则明确规定超过承诺送达日三日仍未妥投即可提交物流异常咨询。",
+              "supporting_chunk_ids": [
+                "logistics-exception-v1#overdue"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1257.2533750000048
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1271.2872930000003,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "no-reason-basic-eligibility",
+        "query_types": [
+          "scope",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "页面支持且商品完好时，签收后七日内可申请无理由退货。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "selected_chunk_ids": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "no-reason-return-v1#eligibility",
+            "quality-after-sales-v2#eligibility",
+            "custom-goods-v1#no-reason-exclusion",
+            "seller-service-v1#missing-response",
+            "quality-after-sales-v2#review-window"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "页面支持无理由退货，商品没用过也保持完好，签收七天内能退吗？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility",
+              "custom-goods-v1#no-reason-exclusion",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#review-window"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility",
+              "custom-goods-v1#no-reason-exclusion",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#review-window"
+            ],
+            "search_duration_ms": 18.529875000012908,
+            "assessment": {
+              "decision": "answer",
+              "reason": "页面支持且商品完好时，签收后七日内可申请无理由退货。",
+              "supporting_chunk_ids": [
+                "no-reason-return-v1#eligibility"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1905.5789589999677
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1924.1560009999148,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "no-reason-used-exclusion",
+        "query_types": [
+          "negation",
+          "exception",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "政策明确规定明显使用或产生不可恢复痕迹时不适用，但已确认的质量问题除外。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "no-reason-return-v1#used-goods"
+        ],
+        "excluded_chunk_ids": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "selected_chunk_ids": [
+          "no-reason-return-v1#used-goods"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "no-reason-return-v1#eligibility",
+            "no-reason-return-v1#used-goods",
+            "quality-after-sales-v2#eligibility",
+            "custom-goods-v1#no-reason-exclusion",
+            "no-reason-return-v1#sealed-hygiene"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "商品已经用过并留下无法恢复的痕迹，还能按七日无理由退货吗？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "no-reason-return-v1#eligibility",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#eligibility",
+              "custom-goods-v1#no-reason-exclusion",
+              "no-reason-return-v1#sealed-hygiene"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "no-reason-return-v1#eligibility",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#eligibility",
+              "custom-goods-v1#no-reason-exclusion",
+              "no-reason-return-v1#sealed-hygiene"
+            ],
+            "search_duration_ms": 18.41191699998035,
+            "assessment": {
+              "decision": "answer",
+              "reason": "政策明确规定明显使用或产生不可恢复痕迹时不适用，但已确认的质量问题除外。",
+              "supporting_chunk_ids": [
+                "no-reason-return-v1#used-goods"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1415.891084000009
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1434.3447090000154,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "no-reason-hygiene-unsealed",
+        "query_types": [
+          "scope",
+          "negation",
+          "exception"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "已拆封的贴身卫生商品不适用无理由退货，但确认存在质量问题的除外。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "no-reason-return-v1#sealed-hygiene"
+        ],
+        "excluded_chunk_ids": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "selected_chunk_ids": [
+          "no-reason-return-v1#sealed-hygiene"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "no-reason-return-v1#sealed-hygiene",
+            "no-reason-return-v1#used-goods",
+            "custom-goods-v1#no-reason-exclusion",
+            "no-reason-return-v1#eligibility",
+            "quality-after-sales-v2#eligibility"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "贴身卫生商品的一次性封条已经拆开，是否还适用无理由退货？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "no-reason-return-v1#sealed-hygiene",
+              "no-reason-return-v1#used-goods",
+              "custom-goods-v1#no-reason-exclusion",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "no-reason-return-v1#sealed-hygiene",
+              "no-reason-return-v1#used-goods",
+              "custom-goods-v1#no-reason-exclusion",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "search_duration_ms": 13.897124999971311,
+            "assessment": {
+              "decision": "answer",
+              "reason": "已拆封的贴身卫生商品不适用无理由退货，但确认存在质量问题的除外。",
+              "supporting_chunk_ids": [
+                "no-reason-return-v1#sealed-hygiene"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1204.0085009999757
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1217.958416999977,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "custom-no-reason-exclusion",
+        "query_types": [
+          "scope",
+          "exception",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "政策明确排除买家提供图案且页面标注定制的商品，不适用七日无理由退货。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "excluded_chunk_ids": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "selected_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "custom-goods-v1#no-reason-exclusion",
+            "no-reason-return-v1#eligibility",
+            "quality-after-sales-v2#eligibility",
+            "seller-service-v1#missing-response",
+            "no-reason-return-v1#sealed-hygiene"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "按我给的图案专门制作的商品，页面也标了定制，能七日无理由退货吗？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "custom-goods-v1#no-reason-exclusion",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#sealed-hygiene"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "custom-goods-v1#no-reason-exclusion",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#sealed-hygiene"
+            ],
+            "search_duration_ms": 15.621334000002207,
+            "assessment": {
+              "decision": "answer",
+              "reason": "政策明确排除买家提供图案且页面标注定制的商品，不适用七日无理由退货。",
+              "supporting_chunk_ids": [
+                "custom-goods-v1#no-reason-exclusion"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1382.463168000072
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1398.1259590000263,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "custom-quality-exception",
+        "query_types": [
+          "scope",
+          "exception",
+          "multi-evidence"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "政策明确规定定制商品无法正常使用时可按质量问题申请售后，且需在签收后七日内提交申请。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "custom-goods-v1#quality-exception",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "selected_chunk_ids": [
+          "custom-goods-v1#quality-exception",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "custom-goods-v1#quality-exception",
+            "quality-after-sales-v2#eligibility",
+            "custom-goods-v1#no-reason-exclusion",
+            "no-reason-return-v1#used-goods",
+            "no-reason-return-v1#eligibility"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "定制商品通常不能无理由退货，但收到后无法正常使用，是否仍能按质量问题申请售后？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "custom-goods-v1#quality-exception",
+              "quality-after-sales-v2#eligibility",
+              "custom-goods-v1#no-reason-exclusion",
+              "no-reason-return-v1#used-goods",
+              "no-reason-return-v1#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "custom-goods-v1#quality-exception",
+              "quality-after-sales-v2#eligibility",
+              "custom-goods-v1#no-reason-exclusion",
+              "no-reason-return-v1#used-goods",
+              "no-reason-return-v1#eligibility"
+            ],
+            "search_duration_ms": 19.91562500006694,
+            "assessment": {
+              "decision": "answer",
+              "reason": "政策明确规定定制商品无法正常使用时可按质量问题申请售后，且需在签收后七日内提交申请。",
+              "supporting_chunk_ids": [
+                "custom-goods-v1#quality-exception",
+                "quality-after-sales-v2#eligibility"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1538.72658399996
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1558.677958999965,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "custom-confirmation-dispute",
+        "query_types": [
+          "scope",
+          "evidence",
+          "distractor"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "政策明确平台会核对下单页面选项及双方确认记录。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "custom-goods-v1#confirmation-record"
+        ],
+        "excluded_chunk_ids": [
+          "seller-service-v1#dispute-review"
+        ],
+        "selected_chunk_ids": [
+          "custom-goods-v1#confirmation-record"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "custom-goods-v1#confirmation-record",
+            "seller-service-v1#dispute-review",
+            "custom-goods-v1#no-reason-exclusion",
+            "seller-service-v1#missing-response",
+            "custom-goods-v1#quality-exception"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "商家做出的定制图案和我确认的不一致，平台会核对哪些下单记录？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "custom-goods-v1#confirmation-record",
+              "seller-service-v1#dispute-review",
+              "custom-goods-v1#no-reason-exclusion",
+              "seller-service-v1#missing-response",
+              "custom-goods-v1#quality-exception"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "custom-goods-v1#confirmation-record",
+              "seller-service-v1#dispute-review",
+              "custom-goods-v1#no-reason-exclusion",
+              "seller-service-v1#missing-response",
+              "custom-goods-v1#quality-exception"
+            ],
+            "search_duration_ms": 14.696875000026921,
+            "assessment": {
+              "decision": "answer",
+              "reason": "政策明确平台会核对下单页面选项及双方确认记录。",
+              "supporting_chunk_ids": [
+                "custom-goods-v1#confirmation-record"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1319.3125840000448
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1334.0740009999763,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "quality-eligibility-and-evidence",
+        "query_types": [
+          "multi-evidence",
+          "synonym",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "规则明确要求商品整体照片、问题近照，照片不足以说明故障时还需连续操作视频。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "quality-after-sales-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "quality-after-sales-v2#evidence"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#eligibility",
+            "seller-service-v1#missing-response",
+            "no-reason-return-v1#eligibility",
+            "no-reason-return-v1#used-goods",
+            "quality-after-sales-v2#review-window"
+          ],
+          [
+            "quality-after-sales-v2#eligibility",
+            "quality-after-sales-v2#review-window",
+            "quality-after-sales-v2#evidence",
+            "seller-service-v1#missing-response",
+            "quality-after-sales-v2#application-process"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "新买的电器不能启动，我是否能申请质量退款，同时应该准备哪些照片或视频？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#review-window"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#review-window"
+            ],
+            "search_duration_ms": 16.46466700003657,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "已覆盖无法正常使用的退款条件，但未提供申请所需照片或视频材料要求。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [
+                "quality-after-sales-v2#eligibility"
+              ],
+              "rewritten_query": "质量退款申请需要准备哪些照片或视频材料？"
+            },
+            "assessment_duration_ms": 1442.9985420000548
+          },
+          {
+            "round_number": 2,
+            "query": "质量退款申请需要准备哪些照片或视频材料？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "quality-after-sales-v2#review-window",
+              "quality-after-sales-v2#evidence",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#application-process"
+            ],
+            "carried_chunk_ids": [
+              "quality-after-sales-v2#eligibility"
+            ],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "quality-after-sales-v2#review-window",
+              "quality-after-sales-v2#evidence",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#application-process"
+            ],
+            "search_duration_ms": 15.461040999980469,
+            "assessment": {
+              "decision": "answer",
+              "reason": "规则明确要求商品整体照片、问题近照，照片不足以说明故障时还需连续操作视频。",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v2#evidence"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1562.808167000071
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 3037.834918000044,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": true,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "logistics-lost-and-evidence",
+        "query_types": [
+          "multi-evidence",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "政策明确确认丢失可退款，且轨迹无异常时可提交承运方通知或沟通截图。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "logistics-exception-v2#lost-package",
+          "logistics-exception-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "logistics-exception-v1#evidence"
+        ],
+        "selected_chunk_ids": [
+          "logistics-exception-v2#lost-package",
+          "logistics-exception-v2#evidence"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "logistics-exception-v2#lost-package",
+            "logistics-exception-v2#evidence",
+            "logistics-exception-v2#overdue",
+            "seller-service-v1#missing-response",
+            "quality-after-sales-v2#eligibility"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "包裹确认丢失后能否退款？物流轨迹没显示异常时还要交什么材料？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "logistics-exception-v2#evidence",
+              "logistics-exception-v2#overdue",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "logistics-exception-v2#evidence",
+              "logistics-exception-v2#overdue",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "search_duration_ms": 15.761875000066539,
+            "assessment": {
+              "decision": "answer",
+              "reason": "政策明确确认丢失可退款，且轨迹无异常时可提交承运方通知或沟通截图。",
+              "supporting_chunk_ids": [
+                "logistics-exception-v2#lost-package",
+                "logistics-exception-v2#evidence"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1767.5570010000001
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1783.3739179999384,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "seller-exact-code-response",
+        "query_types": [
+          "exact-identifier",
+          "seller-scope"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "SVC-24条款明确规定商家须在收到通知后二十四小时内响应。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "seller-service-v1#response-deadline"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#review-window"
+        ],
+        "selected_chunk_ids": [
+          "seller-service-v1#response-deadline"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "seller-service-v1#response-deadline",
+            "quality-after-sales-v2#review-window",
+            "seller-service-v1#missing-response",
+            "no-reason-return-v1#eligibility",
+            "logistics-exception-v2#overdue"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "商家收到SVC-24售后通知后必须在多长时间内响应？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "seller-service-v1#response-deadline",
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "logistics-exception-v2#overdue"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "seller-service-v1#response-deadline",
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "logistics-exception-v2#overdue"
+            ],
+            "search_duration_ms": 16.635375000078056,
+            "assessment": {
+              "decision": "answer",
+              "reason": "SVC-24条款明确规定商家须在收到通知后二十四小时内响应。",
+              "supporting_chunk_ids": [
+                "seller-service-v1#response-deadline"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1641.2541260000353
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 1657.9721680000148,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "seller-no-response-effect",
+        "query_types": [
+          "negation",
+          "seller-scope",
+          "distractor"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "政策明确规定商家逾期未响应不会自动认定买家全部退款主张成立。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "seller-service-v1#missing-response"
+        ],
+        "excluded_chunk_ids": [
+          "seller-service-v1#response-deadline"
+        ],
+        "selected_chunk_ids": [
+          "seller-service-v1#missing-response"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "seller-service-v1#missing-response",
+            "seller-service-v1#response-deadline",
+            "quality-after-sales-v2#review-window",
+            "no-reason-return-v1#eligibility",
+            "quality-after-sales-v2#eligibility"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "商家超时不处理售后，平台是否会自动认定买家的全部退款要求成立？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "seller-service-v1#missing-response",
+              "seller-service-v1#response-deadline",
+              "quality-after-sales-v2#review-window",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "seller-service-v1#missing-response",
+              "seller-service-v1#response-deadline",
+              "quality-after-sales-v2#review-window",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "search_duration_ms": 14.499709000006078,
+            "assessment": {
+              "decision": "answer",
+              "reason": "政策明确规定商家逾期未响应不会自动认定买家全部退款主张成立。",
+              "supporting_chunk_ids": [
+                "seller-service-v1#missing-response"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 2958.745334000014
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 2973.2936679999966,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "unanswerable-return-shipping-fee",
+        "query_types": [
+          "unanswerable",
+          "near-domain"
+        ],
+        "answerable": false,
+        "status": "insufficient",
+        "result_reason": "现有条款未规定质量问题退货的退回运费由买家还是商家承担。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [],
+        "selected_chunk_ids": [],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#eligibility",
+            "logistics-exception-v2#lost-package",
+            "seller-service-v1#missing-response",
+            "quality-after-sales-v2#application-process",
+            "quality-after-sales-v2#review-window"
+          ],
+          [
+            "quality-after-sales-v2#eligibility",
+            "seller-service-v1#missing-response",
+            "logistics-exception-v2#lost-package",
+            "quality-after-sales-v2#application-process",
+            "no-reason-return-v1#inspection"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "质量问题退货时，寄回商品的运费最终由买家还是商家承担？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "logistics-exception-v2#lost-package",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#application-process",
+              "quality-after-sales-v2#review-window"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "logistics-exception-v2#lost-package",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#application-process",
+              "quality-after-sales-v2#review-window"
+            ],
+            "search_duration_ms": 22.37470900001881,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "现有材料仅说明质量问题的申请资格，未规定退回运费由哪方承担。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": "质量问题退货的退回运费由买家还是商家承担？"
+            },
+            "assessment_duration_ms": 2197.809917000086
+          },
+          {
+            "round_number": 2,
+            "query": "质量问题退货的退回运费由买家还是商家承担？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "logistics-exception-v2#lost-package",
+              "quality-after-sales-v2#application-process",
+              "no-reason-return-v1#inspection"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "logistics-exception-v2#lost-package",
+              "quality-after-sales-v2#application-process",
+              "no-reason-return-v1#inspection"
+            ],
+            "search_duration_ms": 19.177291000005425,
+            "assessment": {
+              "decision": "abstain",
+              "reason": "现有条款未规定质量问题退货的退回运费由买家还是商家承担。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1172.2225419999859
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 3411.71133499995,
+        "expected_evidence_recall": null,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": false,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": true,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "unanswerable-refund-arrival",
+        "query_types": [
+          "unanswerable",
+          "near-domain",
+          "distractor"
+        ],
+        "answerable": false,
+        "status": "insufficient",
+        "result_reason": "现有条款仅说明审核或核查时限，未直接规定审核通过后退款到银行卡的到账工作日。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#review-window",
+          "logistics-exception-v2#investigation-window"
+        ],
+        "selected_chunk_ids": [],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#review-window",
+            "seller-service-v1#response-deadline",
+            "seller-service-v1#missing-response",
+            "no-reason-return-v1#eligibility",
+            "logistics-exception-v2#investigation-window"
+          ],
+          [
+            "quality-after-sales-v2#review-window",
+            "logistics-exception-v2#investigation-window",
+            "seller-service-v1#response-deadline",
+            "logistics-exception-v2#overdue",
+            "quality-after-sales-v2#eligibility"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "售后审核通过以后，退款资金具体几个工作日能到银行卡？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#response-deadline",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "logistics-exception-v2#investigation-window"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#response-deadline",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "logistics-exception-v2#investigation-window"
+            ],
+            "search_duration_ms": 26.97000000000571,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "现有材料仅说明审核或核查时限，未直接规定审核通过后的退款到账工作日。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": "审核通过后，退款到银行卡通常需要几个工作日？"
+            },
+            "assessment_duration_ms": 1382.3585000000094
+          },
+          {
+            "round_number": 2,
+            "query": "审核通过后，退款到银行卡通常需要几个工作日？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#review-window",
+              "logistics-exception-v2#investigation-window",
+              "seller-service-v1#response-deadline",
+              "logistics-exception-v2#overdue",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#review-window",
+              "logistics-exception-v2#investigation-window",
+              "seller-service-v1#response-deadline",
+              "logistics-exception-v2#overdue",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "search_duration_ms": 4.664333000050647,
+            "assessment": {
+              "decision": "abstain",
+              "reason": "现有条款仅说明审核或核查时限，未直接规定审核通过后退款到银行卡的到账工作日。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1226.0607090000804
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 2640.130875999944,
+        "expected_evidence_recall": null,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": false,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": true,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "unanswerable-exchange-count",
+        "query_types": [
+          "unanswerable",
+          "near-domain",
+          "evidence"
+        ],
+        "answerable": false,
+        "status": "insufficient",
+        "result_reason": "现有材料未规定同一订单的换货次数上限，也未明确第二次换货是否需重新举证。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [],
+        "selected_chunk_ids": [],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "no-reason-return-v1#used-goods",
+            "seller-service-v1#dispute-review",
+            "logistics-exception-v2#evidence",
+            "quality-after-sales-v2#evidence",
+            "no-reason-return-v1#inspection"
+          ],
+          [
+            "seller-service-v1#dispute-review",
+            "logistics-exception-v2#evidence",
+            "quality-after-sales-v2#evidence",
+            "no-reason-return-v1#used-goods",
+            "quality-after-sales-v2#application-process"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "同一个订单最多允许换货几次，第二次换货是否还需要重新举证？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "no-reason-return-v1#used-goods",
+              "seller-service-v1#dispute-review",
+              "logistics-exception-v2#evidence",
+              "quality-after-sales-v2#evidence",
+              "no-reason-return-v1#inspection"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "no-reason-return-v1#used-goods",
+              "seller-service-v1#dispute-review",
+              "logistics-exception-v2#evidence",
+              "quality-after-sales-v2#evidence",
+              "no-reason-return-v1#inspection"
+            ],
+            "search_duration_ms": 17.838750000009895,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "现有材料未说明同一订单换货次数上限及第二次换货的举证要求。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": "同一订单最多可换货几次？第二次换货是否需要重新提交举证材料？"
+            },
+            "assessment_duration_ms": 1392.2687509999605
+          },
+          {
+            "round_number": 2,
+            "query": "同一订单最多可换货几次？第二次换货是否需要重新提交举证材料？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "seller-service-v1#dispute-review",
+              "logistics-exception-v2#evidence",
+              "quality-after-sales-v2#evidence",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#application-process"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "seller-service-v1#dispute-review",
+              "logistics-exception-v2#evidence",
+              "quality-after-sales-v2#evidence",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#application-process"
+            ],
+            "search_duration_ms": 15.14991600004123,
+            "assessment": {
+              "decision": "abstain",
+              "reason": "现有材料未规定同一订单的换货次数上限，也未明确第二次换货是否需重新举证。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1469.9848760000123
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 2895.3250430000708,
+        "expected_evidence_recall": null,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": false,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": true,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "unanswerable-delivered-then-missing",
+        "query_types": [
+          "unanswerable",
+          "near-domain",
+          "scope-conflict"
+        ],
+        "answerable": false,
+        "status": "insufficient",
+        "result_reason": "现有规则仅涵盖承运方确认遗失，未说明本人签收后找不到包裹是否直接退款。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [
+          "logistics-exception-v2#lost-package"
+        ],
+        "selected_chunk_ids": [],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "logistics-exception-v2#lost-package",
+            "seller-service-v1#missing-response",
+            "logistics-exception-v2#overdue",
+            "no-reason-return-v1#eligibility",
+            "quality-after-sales-v2#eligibility"
+          ],
+          [
+            "logistics-exception-v2#lost-package",
+            "seller-service-v1#missing-response",
+            "quality-after-sales-v2#eligibility",
+            "no-reason-return-v1#eligibility",
+            "quality-after-sales-v2#review-window"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "物流显示已经本人签收，但我回家后找不到包裹，平台是否直接按丢件退款？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "seller-service-v1#missing-response",
+              "logistics-exception-v2#overdue",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "seller-service-v1#missing-response",
+              "logistics-exception-v2#overdue",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "search_duration_ms": 21.02375000004031,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "现有规则仅覆盖承运方确认丢失，未说明本人签收后找不到包裹的处理结果。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": "本人签收后包裹找不到，平台是否认定丢件并直接退款？"
+            },
+            "assessment_duration_ms": 1465.7625419999931
+          },
+          {
+            "round_number": 2,
+            "query": "本人签收后包裹找不到，平台是否认定丢件并直接退款？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#eligibility",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#review-window"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#eligibility",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#review-window"
+            ],
+            "search_duration_ms": 22.206041000004006,
+            "assessment": {
+              "decision": "abstain",
+              "reason": "现有规则仅涵盖承运方确认遗失，未说明本人签收后找不到包裹是否直接退款。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1585.2485840000554
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 3094.3460010000763,
+        "expected_evidence_recall": null,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": false,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": true,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      }
+    ]
+  },
+  "boundaries": [
+    "Fixed synthetic policy corpus and queries only.",
+    "Metrics do not represent production answer accuracy.",
+    "Expected and excluded truth is used only after each run.",
+    "Latency is local single-process wall-clock time, not load testing.",
+    "The total timeout is cooperative and cannot cancel blocked calls.",
+    "Cost is not calculated because model pricing is not versioned here."
+  ]
+}

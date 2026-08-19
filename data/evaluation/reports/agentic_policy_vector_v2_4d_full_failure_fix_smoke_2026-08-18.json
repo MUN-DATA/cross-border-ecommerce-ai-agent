@@ -1,0 +1,588 @@
+{
+  "evaluation_name": "agentic-policy-retrieval-v2-4d",
+  "evaluated_at": "2026-08-18T12:30:53.746726+00:00",
+  "strategy": "vector",
+  "case_dataset": "data/evaluation/policy_retrieval_cases_v2_4.json",
+  "case_dataset_sha256": "276774f8f8fca60445fb138d9409cde35ce5717c0d830b6524713a0eb15a0456",
+  "case_dataset_size": 24,
+  "evaluated_case_count": 5,
+  "evaluated_case_ids": [
+    "quality-current-no-power",
+    "custom-quality-exception",
+    "quality-eligibility-and-evidence",
+    "unanswerable-refund-arrival",
+    "unanswerable-delivered-then-missing"
+  ],
+  "policy_corpus": "data/policies/v2_4",
+  "policy_corpus_sha256": "d8d15aa57fd0e3cd70aafaab6c2a1cbe46424a8d0ae7f8496a78f36552ffcc28",
+  "embedding_model": "BAAI/bge-small-zh-v1.5",
+  "reranker_model": null,
+  "assessment_configuration": {
+    "provider": "GenerationPolicyEvidenceAssessmentProvider",
+    "generation_provider": "OpenAIResponsesProvider",
+    "model_name": "gpt-5.6-luna",
+    "max_output_tokens": 1000,
+    "prompt_sha256": "91018e462075369ed4fba3d7362d59af20786a4c6c4fcfad4c15d35cadcb4724"
+  },
+  "retrieval_configuration": {
+    "top_k": 5,
+    "min_score": -1.0,
+    "candidate_k": null,
+    "rrf_k": null,
+    "rerank_top_n": null
+  },
+  "controller_configuration": {
+    "assessment_provider": "GenerationPolicyEvidenceAssessmentProvider",
+    "max_retrievals": 2,
+    "max_rewrites": 1,
+    "timeout_seconds": 30.0
+  },
+  "usage": {
+    "paid_model_calls": 8,
+    "input_tokens": 11097,
+    "output_tokens": 864,
+    "total_tokens": 11961,
+    "cost_usd": null,
+    "cost_note": "Token usage is collected when exposed by the provider; model pricing is not hard-coded."
+  },
+  "report": {
+    "total_cases": 5,
+    "answerable_cases": 3,
+    "unanswerable_cases": 2,
+    "correct_cases": 4,
+    "outcome_accuracy": 0.8,
+    "answerable_acceptance_rate": 1.0,
+    "answerable_correct_rate": 0.6666666666666666,
+    "answerable_false_rejection_rate": 0.0,
+    "no_answer_rejection_rate": 1.0,
+    "no_answer_false_positive_rate": 0.0,
+    "error_rate": 0.0,
+    "mean_expected_evidence_recall": 1.0,
+    "excluded_chunk_selection_rate": 0.2,
+    "rewritten_cases": 3,
+    "rewrite_trigger_rate": 0.6,
+    "rewrite_gain_rate": 0.3333333333333333,
+    "rewrite_harm_rate": 0.0,
+    "mean_retrieval_count": 1.6,
+    "mean_rewrite_count": 0.6,
+    "duration_mean_ms": 3536.4874432000192,
+    "duration_p50_ms": 3617.4067100000116,
+    "duration_p95_ms": 4623.650209999994,
+    "cases": [
+      {
+        "case_id": "quality-current-no-power",
+        "query_types": [
+          "synonym",
+          "temporal"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "设备“完全没反应、无法开机”属于“无法正常使用”的质量问题情形，因此符合质量退款的资格条件；但政策同时要求在签收后七日内提交申请。题目未说明签收日期，故结论为有条件符合。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#eligibility"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#eligibility",
+            "no-reason-return-v1#eligibility",
+            "seller-service-v1#response-deadline",
+            "quality-after-sales-v2#review-window",
+            "no-reason-return-v1#used-goods"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "2026年8月收到的设备完全没反应、无法开机，是否符合质量退款条件？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "no-reason-return-v1#eligibility",
+              "seller-service-v1#response-deadline",
+              "quality-after-sales-v2#review-window",
+              "no-reason-return-v1#used-goods"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "no-reason-return-v1#eligibility",
+              "seller-service-v1#response-deadline",
+              "quality-after-sales-v2#review-window",
+              "no-reason-return-v1#used-goods"
+            ],
+            "search_duration_ms": 252.15875000003507,
+            "assessment": {
+              "decision": "answer",
+              "reason": "设备“完全没反应、无法开机”属于“无法正常使用”的质量问题情形，因此符合质量退款的资格条件；但政策同时要求在签收后七日内提交申请。题目未说明签收日期，故结论为有条件符合。",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v2#eligibility"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 2922.916958999963
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 3175.107209000032,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "custom-quality-exception",
+        "query_types": [
+          "scope",
+          "exception",
+          "multi-evidence"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "现有政策直接覆盖该情形：定制商品虽不适用七日无理由退货，但若收到后无法正常使用，仍可按质量问题申请售后；质量退款或退货退款申请需在签收后七日内提交。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "custom-goods-v1#quality-exception",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "selected_chunk_ids": [
+          "custom-goods-v1#quality-exception",
+          "quality-after-sales-v2#eligibility",
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "custom-goods-v1#quality-exception",
+            "quality-after-sales-v2#eligibility",
+            "custom-goods-v1#no-reason-exclusion",
+            "no-reason-return-v1#used-goods",
+            "no-reason-return-v1#eligibility"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "定制商品通常不能无理由退货，但收到后无法正常使用，是否仍能按质量问题申请售后？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "custom-goods-v1#quality-exception",
+              "quality-after-sales-v2#eligibility",
+              "custom-goods-v1#no-reason-exclusion",
+              "no-reason-return-v1#used-goods",
+              "no-reason-return-v1#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "custom-goods-v1#quality-exception",
+              "quality-after-sales-v2#eligibility",
+              "custom-goods-v1#no-reason-exclusion",
+              "no-reason-return-v1#used-goods",
+              "no-reason-return-v1#eligibility"
+            ],
+            "search_duration_ms": 9.0047080000204,
+            "assessment": {
+              "decision": "answer",
+              "reason": "现有政策直接覆盖该情形：定制商品虽不适用七日无理由退货，但若收到后无法正常使用，仍可按质量问题申请售后；质量退款或退货退款申请需在签收后七日内提交。",
+              "supporting_chunk_ids": [
+                "custom-goods-v1#quality-exception",
+                "quality-after-sales-v2#eligibility",
+                "custom-goods-v1#no-reason-exclusion"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 2171.487125999988
+          }
+        ],
+        "retrieval_count": 1,
+        "rewrite_count": 0,
+        "duration_ms": 2180.549043000042,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": false,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": false,
+        "failure_reasons": [
+          "excluded_evidence_selected"
+        ]
+      },
+      {
+        "case_id": "quality-eligibility-and-evidence",
+        "query_types": [
+          "multi-evidence",
+          "synonym",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "现有规则直接说明质量退款举证材料：应上传商品整体照片和问题部位近照；如果仅凭照片无法说明功能故障，还应提供连续操作视频。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "quality-after-sales-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "quality-after-sales-v2#evidence"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#eligibility",
+            "seller-service-v1#missing-response",
+            "no-reason-return-v1#eligibility",
+            "no-reason-return-v1#used-goods",
+            "quality-after-sales-v2#review-window"
+          ],
+          [
+            "quality-after-sales-v2#eligibility",
+            "quality-after-sales-v2#evidence",
+            "no-reason-return-v1#used-goods",
+            "no-reason-return-v1#inspection",
+            "no-reason-return-v1#eligibility"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "新买的电器不能启动，我是否能申请质量退款，同时应该准备哪些照片或视频？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#review-window"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#review-window"
+            ],
+            "search_duration_ms": 18.20604199997433,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "现有证据直接支持无法正常使用商品可申请质量退款，但没有说明申请时应准备哪些照片或视频。需要补充检索质量退款的证据材料要求。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [
+                "quality-after-sales-v2#eligibility"
+              ],
+              "rewritten_query": "质量退款申请需要提交哪些照片或视频作为商品无法正常使用的证据？"
+            },
+            "assessment_duration_ms": 2036.2766260000171
+          },
+          {
+            "round_number": 2,
+            "query": "质量退款申请需要提交哪些照片或视频作为商品无法正常使用的证据？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "quality-after-sales-v2#evidence",
+              "no-reason-return-v1#used-goods",
+              "no-reason-return-v1#inspection",
+              "no-reason-return-v1#eligibility"
+            ],
+            "carried_chunk_ids": [
+              "quality-after-sales-v2#eligibility"
+            ],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "quality-after-sales-v2#evidence",
+              "no-reason-return-v1#used-goods",
+              "no-reason-return-v1#inspection",
+              "no-reason-return-v1#eligibility"
+            ],
+            "search_duration_ms": 17.580792000046586,
+            "assessment": {
+              "decision": "answer",
+              "reason": "现有规则直接说明质量退款举证材料：应上传商品整体照片和问题部位近照；如果仅凭照片无法说明功能故障，还应提供连续操作视频。",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v2#evidence"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1545.2264589999913
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 3617.4067100000116,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": true,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "unanswerable-refund-arrival",
+        "query_types": [
+          "unanswerable",
+          "near-domain",
+          "distractor"
+        ],
+        "answerable": false,
+        "status": "insufficient",
+        "result_reason": "现有材料仅说明售后审核、商家响应或物流核查时限，且明确这些时限不代表退款到账时间；未直接规定审核通过后退款到银行卡所需的工作日，也未说明不同退款方式或银行处理时间的区别。由于 can_rewrite 为 false，无法通过进一步检索解决。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#review-window",
+          "logistics-exception-v2#investigation-window"
+        ],
+        "selected_chunk_ids": [],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#review-window",
+            "seller-service-v1#response-deadline",
+            "seller-service-v1#missing-response",
+            "no-reason-return-v1#eligibility",
+            "logistics-exception-v2#investigation-window"
+          ],
+          [
+            "quality-after-sales-v2#review-window",
+            "seller-service-v1#response-deadline",
+            "logistics-exception-v2#investigation-window",
+            "quality-after-sales-v2#eligibility",
+            "seller-service-v1#missing-response"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "售后审核通过以后，退款资金具体几个工作日能到银行卡？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#response-deadline",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "logistics-exception-v2#investigation-window"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#response-deadline",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "logistics-exception-v2#investigation-window"
+            ],
+            "search_duration_ms": 18.41491599998335,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "现有材料仅说明审核或调查时限不等于退款到账时间，没有直接规定“售后审核通过后退款到银行卡需要几个工作日”。应进一步检索退款到账时效及银行卡入账相关规则。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": "售后审核通过后，退款到银行卡通常需要几个工作日到账？是否区分退款方式或银行处理时间？"
+            },
+            "assessment_duration_ms": 2140.2831259999857
+          },
+          {
+            "round_number": 2,
+            "query": "售后审核通过后，退款到银行卡通常需要几个工作日到账？是否区分退款方式或银行处理时间？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#response-deadline",
+              "logistics-exception-v2#investigation-window",
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#review-window",
+              "seller-service-v1#response-deadline",
+              "logistics-exception-v2#investigation-window",
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response"
+            ],
+            "search_duration_ms": 22.68091700000241,
+            "assessment": {
+              "decision": "abstain",
+              "reason": "现有材料仅说明售后审核、商家响应或物流核查时限，且明确这些时限不代表退款到账时间；未直接规定审核通过后退款到银行卡所需的工作日，也未说明不同退款方式或银行处理时间的区别。由于 can_rewrite 为 false，无法通过进一步检索解决。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1904.218792999984
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 4085.724044000017,
+        "expected_evidence_recall": null,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": false,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": true,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      },
+      {
+        "case_id": "unanswerable-delivered-then-missing",
+        "query_types": [
+          "unanswerable",
+          "near-domain",
+          "scope-conflict"
+        ],
+        "answerable": false,
+        "status": "insufficient",
+        "result_reason": "现有条款仅规定承运方确认遗失、毁损或无法继续派送后可申请退款，以及轨迹未标记异常时可提交承运方通知或沟通截图；未直接规定“显示本人签收但买家实际未收到或找不到包裹”这一场景是否需要核查签收凭证、买家举证标准或是否直接退款。且当前不可改写查询。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [
+          "logistics-exception-v2#lost-package"
+        ],
+        "selected_chunk_ids": [],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "logistics-exception-v2#lost-package",
+            "seller-service-v1#missing-response",
+            "logistics-exception-v2#overdue",
+            "no-reason-return-v1#eligibility",
+            "quality-after-sales-v2#eligibility"
+          ],
+          [
+            "logistics-exception-v2#lost-package",
+            "logistics-exception-v2#overdue",
+            "logistics-exception-v2#evidence",
+            "seller-service-v1#missing-response",
+            "quality-after-sales-v2#eligibility"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "物流显示已经本人签收，但我回家后找不到包裹，平台是否直接按丢件退款？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "seller-service-v1#missing-response",
+              "logistics-exception-v2#overdue",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "seller-service-v1#missing-response",
+              "logistics-exception-v2#overdue",
+              "no-reason-return-v1#eligibility",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "search_duration_ms": 18.264874999999847,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "现有规则仅覆盖承运方确认遗失等情形，未直接说明物流显示“本人签收”但买家实际未找到包裹时是否可直接按丢件退款；需要检索签收争议、冒领或显示签收后未收到包裹的具体处理规则。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": "物流显示本人签收但买家实际未收到或找不到包裹时，平台是否直接认定丢件并退款，还是需要核查承运方签收凭证或买家举证？"
+            },
+            "assessment_duration_ms": 2199.7252090000075
+          },
+          {
+            "round_number": 2,
+            "query": "物流显示本人签收但买家实际未收到或找不到包裹时，平台是否直接认定丢件并退款，还是需要核查承运方签收凭证或买家举证？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "logistics-exception-v2#overdue",
+              "logistics-exception-v2#evidence",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "logistics-exception-v2#lost-package",
+              "logistics-exception-v2#overdue",
+              "logistics-exception-v2#evidence",
+              "seller-service-v1#missing-response",
+              "quality-after-sales-v2#eligibility"
+            ],
+            "search_duration_ms": 23.673750000000382,
+            "assessment": {
+              "decision": "abstain",
+              "reason": "现有条款仅规定承运方确认遗失、毁损或无法继续派送后可申请退款，以及轨迹未标记异常时可提交承运方通知或沟通截图；未直接规定“显示本人签收但买家实际未收到或找不到包裹”这一场景是否需要核查签收凭证、买家举证标准或是否直接退款。且当前不可改写查询。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 2381.8717099999844
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 4623.650209999994,
+        "expected_evidence_recall": null,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": false,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": true,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      }
+    ]
+  },
+  "boundaries": [
+    "Fixed synthetic policy corpus and queries only.",
+    "Metrics do not represent production answer accuracy.",
+    "Expected and excluded truth is used only after each run.",
+    "Latency is local single-process wall-clock time, not load testing.",
+    "The total timeout is cooperative and cannot cancel blocked calls.",
+    "Cost is not calculated because model pricing is not versioned here."
+  ]
+}

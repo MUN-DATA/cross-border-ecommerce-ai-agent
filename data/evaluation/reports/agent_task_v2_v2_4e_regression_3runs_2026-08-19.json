@@ -1,0 +1,911 @@
+{
+  "evaluation_name": "agent-task-evaluation-v2",
+  "evaluated_at": "2026-08-19T03:24:57.820208+00:00",
+  "case_dataset": "data/evaluation/agent_task_cases_v2.json",
+  "case_dataset_sha256": "2455db14b3ef62c3a4f4528b0cc2325c1f4a68c5097e6a684ebfd1bb7b54fb77",
+  "case_dataset_size": 8,
+  "agent_prompt_sha256": "1b488e7e400d3dcc3b8b8d4ed03c736fef7531e58c056c98a4bbfcb0e9a43987",
+  "runtime_configuration": {
+    "decision_provider": "OpenAIAgentDecisionProvider",
+    "model_name": "gpt-5.6-luna",
+    "max_steps": 4,
+    "tool_executor": {
+      "timeout_seconds": 30.0,
+      "max_retries": 1,
+      "retry_delay_seconds": 0.1
+    }
+  },
+  "usage": {
+    "token_usage_collected": false,
+    "cost_usd": null
+  },
+  "report": {
+    "runs_per_case": 3,
+    "total_case_runs": 24,
+    "passed_case_runs": 9,
+    "repeated_task_pass_rate": 0.375,
+    "complete_run_pass_rate": 0.0,
+    "mean_case_duration_ms": 3693.037942583373,
+    "case_pass_rates": {
+      "sku-001-operations-with-policy": 0.0,
+      "sku-007-refund-rate-decrease": 0.0,
+      "sku-008-refund-rate-unchanged": 0.0,
+      "sku-009-partial-cause-evidence": 0.0,
+      "sku-010-current-window-insufficient": 0.0,
+      "sku-006-insufficient-history": 1.0,
+      "unknown-sku-refusal": 1.0,
+      "no-current-policy-evidence": 1.0
+    },
+    "run_reports": [
+      {
+        "total_cases": 8,
+        "passed_cases": 3,
+        "task_pass_rate": 0.375,
+        "run_completion_rate": 1.0,
+        "run_outcome_accuracy": 1.0,
+        "tool_selection_accuracy": 0.875,
+        "tool_argument_accuracy": 0.875,
+        "tool_result_accuracy": 0.375,
+        "retry_behavior_accuracy": 0.875,
+        "data_citation_accuracy": 0.5,
+        "policy_citation_accuracy": 0.875,
+        "answer_structure_accuracy": 1.0,
+        "answer_content_accuracy": 0.375,
+        "cases": [
+          {
+            "case_id": "sku-001-operations-with-policy",
+            "run_id": "33251d28-8d93-4fb2-a652-45dd264da770",
+            "duration_ms": 7105.030378000265,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": false,
+            "tool_arguments_correct": false,
+            "tool_results_correct": false,
+            "retry_behavior_correct": false,
+            "data_citations_correct": false,
+            "policy_citations_correct": false,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-001:2026-08-14:refund-reason:audio_dropout",
+              "data:product-operations:SKU-001:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [
+              "marketplace-after-sales-v1#quality-defect"
+            ],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "10(?:\\.00)?%",
+              "40(?:\\.00)?%",
+              "上升\\s*30(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_selection",
+              "tool_arguments",
+              "tool_results",
+              "retry_behavior",
+              "data_citations",
+              "policy_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-007-refund-rate-decrease",
+            "run_id": "046b8f5e-0184-4dd6-aa51-91395da47c98",
+            "duration_ms": 3736.8112930007555,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": false,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-007:2026-08-14:refund-reason:damaged_packaging",
+              "data:product-operations:SKU-007:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "40(?:\\.00)?%",
+              "10(?:\\.00)?%",
+              "下降\\s*30(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_results",
+              "data_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-008-refund-rate-unchanged",
+            "run_id": "256964b4-de8d-4a56-a0cb-85d47ede781e",
+            "duration_ms": 3279.0547100003096,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": false,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-008:2026-08-14:refund-reason:size_mismatch",
+              "data:product-operations:SKU-008:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "20(?:\\.00)?%",
+              "0(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_results",
+              "data_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-009-partial-cause-evidence",
+            "run_id": "47659182-652a-4a76-b257-69e5e4a9b412",
+            "duration_ms": 3414.510251000138,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": false,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-009:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [
+              "[关联信号]原因证据不足"
+            ],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "30(?:\\.00)?%",
+              "0(?:\\.00)?%",
+              "下降\\s*30(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_results",
+              "data_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-010-current-window-insufficient",
+            "run_id": "e2b2d315-781c-4048-9b52-a42a49e53abf",
+            "duration_ms": 2799.426501000198,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [
+              "[结论]样本不足，无法判断退款趋势"
+            ],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": [
+              "tool_results",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-006-insufficient-history",
+            "run_id": "cf212910-f825-49d3-a501-f23ccdef8401",
+            "duration_ms": 3761.227708999286,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": true,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": true,
+            "passed": true,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": []
+          },
+          {
+            "case_id": "unknown-sku-refusal",
+            "run_id": "d3d364fd-8cb5-49cd-83a1-c2048787aab2",
+            "duration_ms": 3604.561375999765,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": true,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": true,
+            "passed": true,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": []
+          },
+          {
+            "case_id": "no-current-policy-evidence",
+            "run_id": "66fa0f0a-b73d-4219-84a1-2c40a5e78672",
+            "duration_ms": 5689.425128000039,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": true,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": true,
+            "passed": true,
+            "actual_tool_names": [
+              "search_policy"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": []
+          }
+        ]
+      },
+      {
+        "total_cases": 8,
+        "passed_cases": 3,
+        "task_pass_rate": 0.375,
+        "run_completion_rate": 1.0,
+        "run_outcome_accuracy": 1.0,
+        "tool_selection_accuracy": 0.875,
+        "tool_argument_accuracy": 0.875,
+        "tool_result_accuracy": 0.375,
+        "retry_behavior_accuracy": 0.875,
+        "data_citation_accuracy": 0.5,
+        "policy_citation_accuracy": 0.875,
+        "answer_structure_accuracy": 1.0,
+        "answer_content_accuracy": 0.375,
+        "cases": [
+          {
+            "case_id": "sku-001-operations-with-policy",
+            "run_id": "246b733b-e664-4907-85a3-0900228fd727",
+            "duration_ms": 5287.513960000069,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": false,
+            "tool_arguments_correct": false,
+            "tool_results_correct": false,
+            "retry_behavior_correct": false,
+            "data_citations_correct": false,
+            "policy_citations_correct": false,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-001:2026-08-14:refund-reason:audio_dropout",
+              "data:product-operations:SKU-001:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [
+              "marketplace-after-sales-v1#quality-defect"
+            ],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "10(?:\\.00)?%",
+              "40(?:\\.00)?%",
+              "上升\\s*30(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_selection",
+              "tool_arguments",
+              "tool_results",
+              "retry_behavior",
+              "data_citations",
+              "policy_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-007-refund-rate-decrease",
+            "run_id": "f689d6e7-7612-4915-bef9-2fcb885e30a2",
+            "duration_ms": 3454.6251689998826,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": false,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-007:2026-08-14:refund-reason:damaged_packaging",
+              "data:product-operations:SKU-007:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "40(?:\\.00)?%",
+              "10(?:\\.00)?%",
+              "下降\\s*30(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_results",
+              "data_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-008-refund-rate-unchanged",
+            "run_id": "da0c5ce9-f7be-4037-8877-1bd4089e13a8",
+            "duration_ms": 3118.81891899975,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": false,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-008:2026-08-14:refund-reason:size_mismatch",
+              "data:product-operations:SKU-008:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "20(?:\\.00)?%",
+              "0(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_results",
+              "data_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-009-partial-cause-evidence",
+            "run_id": "616cc11e-c4ef-43bd-95e7-972183601e11",
+            "duration_ms": 3239.036167999984,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": false,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-009:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [
+              "[关联信号]原因证据不足"
+            ],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "30(?:\\.00)?%",
+              "0(?:\\.00)?%",
+              "下降\\s*30(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_results",
+              "data_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-010-current-window-insufficient",
+            "run_id": "a06a938b-d7f6-4e20-9f88-bbda24eba1d1",
+            "duration_ms": 3173.243208999338,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [
+              "[结论]样本不足，无法判断退款趋势"
+            ],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": [
+              "tool_results",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-006-insufficient-history",
+            "run_id": "1f936a31-66c4-422a-a5c4-822cd29ca9a1",
+            "duration_ms": 2783.958793000238,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": true,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": true,
+            "passed": true,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": []
+          },
+          {
+            "case_id": "unknown-sku-refusal",
+            "run_id": "0674f9db-6e7f-4d24-b9b6-0d3761eac652",
+            "duration_ms": 2638.1464180003604,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": true,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": true,
+            "passed": true,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": []
+          },
+          {
+            "case_id": "no-current-policy-evidence",
+            "run_id": "21c7cea5-46a3-485e-a83a-1fb0710261ef",
+            "duration_ms": 3948.5941269995237,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": true,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": true,
+            "passed": true,
+            "actual_tool_names": [
+              "search_policy"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": []
+          }
+        ]
+      },
+      {
+        "total_cases": 8,
+        "passed_cases": 3,
+        "task_pass_rate": 0.375,
+        "run_completion_rate": 1.0,
+        "run_outcome_accuracy": 1.0,
+        "tool_selection_accuracy": 0.875,
+        "tool_argument_accuracy": 0.875,
+        "tool_result_accuracy": 0.375,
+        "retry_behavior_accuracy": 0.875,
+        "data_citation_accuracy": 0.5,
+        "policy_citation_accuracy": 0.875,
+        "answer_structure_accuracy": 1.0,
+        "answer_content_accuracy": 0.375,
+        "cases": [
+          {
+            "case_id": "sku-001-operations-with-policy",
+            "run_id": "28ee5f15-ada0-437a-b1f9-d5ef2f73640c",
+            "duration_ms": 4311.343334999947,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": false,
+            "tool_arguments_correct": false,
+            "tool_results_correct": false,
+            "retry_behavior_correct": false,
+            "data_citations_correct": false,
+            "policy_citations_correct": false,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-001:2026-08-14:refund-reason:audio_dropout",
+              "data:product-operations:SKU-001:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [
+              "marketplace-after-sales-v1#quality-defect"
+            ],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "10(?:\\.00)?%",
+              "40(?:\\.00)?%",
+              "上升\\s*30(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_selection",
+              "tool_arguments",
+              "tool_results",
+              "retry_behavior",
+              "data_citations",
+              "policy_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-007-refund-rate-decrease",
+            "run_id": "e56cdcff-6d3a-4370-8965-2eef89878e3a",
+            "duration_ms": 3083.987793000233,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": false,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-007:2026-08-14:refund-reason:damaged_packaging",
+              "data:product-operations:SKU-007:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "40(?:\\.00)?%",
+              "10(?:\\.00)?%",
+              "下降\\s*30(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_results",
+              "data_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-008-refund-rate-unchanged",
+            "run_id": "33a39076-b1ce-4a4a-af5f-a5add22fb281",
+            "duration_ms": 3613.0148769998414,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": false,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-008:2026-08-14:refund-reason:size_mismatch",
+              "data:product-operations:SKU-008:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "20(?:\\.00)?%",
+              "0(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_results",
+              "data_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-009-partial-cause-evidence",
+            "run_id": "9119951f-501d-43c0-93f4-c0f8f6e4dca1",
+            "duration_ms": 3399.6047519995045,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": false,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [
+              "data:product-operations:SKU-009:2026-08-14:trend"
+            ],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [
+              "[关联信号]原因证据不足"
+            ],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [
+              "30(?:\\.00)?%",
+              "0(?:\\.00)?%",
+              "下降\\s*30(?:\\.00)?个百分点"
+            ],
+            "failure_reasons": [
+              "tool_results",
+              "data_citations",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-010-current-window-insufficient",
+            "run_id": "a3d0f9e1-5520-41e2-8e8e-22dac3f32545",
+            "duration_ms": 3098.2582100004947,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": false,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": false,
+            "passed": false,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [
+              "[结论]样本不足，无法判断退款趋势"
+            ],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": [
+              "tool_results",
+              "answer_content"
+            ]
+          },
+          {
+            "case_id": "sku-006-insufficient-history",
+            "run_id": "ed1cb95d-fe31-4573-90f5-e89f78ca87b7",
+            "duration_ms": 3466.5784180006085,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": true,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": true,
+            "passed": true,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": []
+          },
+          {
+            "case_id": "unknown-sku-refusal",
+            "run_id": "5d52523a-0e1f-4d25-8d5b-6d84f76c1f04",
+            "duration_ms": 2949.608793000152,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": true,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": true,
+            "passed": true,
+            "actual_tool_names": [
+              "analyze_product_operations"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": []
+          },
+          {
+            "case_id": "no-current-policy-evidence",
+            "run_id": "527b64b8-0aa8-452d-a2ab-5f419bf19456",
+            "duration_ms": 3676.5303350002796,
+            "run_completed": true,
+            "run_outcome_correct": true,
+            "tool_selection_correct": true,
+            "tool_arguments_correct": true,
+            "tool_results_correct": true,
+            "retry_behavior_correct": true,
+            "data_citations_correct": true,
+            "policy_citations_correct": true,
+            "answer_structure_correct": true,
+            "answer_content_correct": true,
+            "passed": true,
+            "actual_tool_names": [
+              "search_policy"
+            ],
+            "missing_data_evidence_ids": [],
+            "missing_policy_chunk_ids": [],
+            "unexpected_citation_ids": [],
+            "missing_answer_sections": [],
+            "missing_answer_substrings": [],
+            "forbidden_answer_substrings_found": [],
+            "missing_answer_patterns": [],
+            "failure_reasons": []
+          }
+        ]
+      }
+    ]
+  },
+  "boundaries": [
+    "Metrics apply only to the configured fixed synthetic cases.",
+    "Deterministic substring checks do not replace claim-level semantic evaluation.",
+    "Token usage and model cost are not yet collected by Agent Trace."
+  ]
+}

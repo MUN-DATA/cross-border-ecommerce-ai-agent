@@ -1,0 +1,200 @@
+{
+  "evaluation_name": "agentic-policy-retrieval-v2-4d",
+  "evaluated_at": "2026-08-18T12:38:08.394235+00:00",
+  "strategy": "vector",
+  "case_dataset": "data/evaluation/policy_retrieval_cases_v2_4.json",
+  "case_dataset_sha256": "276774f8f8fca60445fb138d9409cde35ce5717c0d830b6524713a0eb15a0456",
+  "case_dataset_size": 24,
+  "evaluated_case_count": 1,
+  "evaluated_case_ids": [
+    "quality-eligibility-and-evidence"
+  ],
+  "policy_corpus": "data/policies/v2_4",
+  "policy_corpus_sha256": "d8d15aa57fd0e3cd70aafaab6c2a1cbe46424a8d0ae7f8496a78f36552ffcc28",
+  "embedding_model": "BAAI/bge-small-zh-v1.5",
+  "reranker_model": null,
+  "assessment_configuration": {
+    "provider": "GenerationPolicyEvidenceAssessmentProvider",
+    "generation_provider": "OpenAIResponsesProvider",
+    "model_name": "gpt-5.6-luna",
+    "max_output_tokens": 1000,
+    "max_generation_attempts": 2,
+    "prompt_sha256": "a6cc03628013c2804f2cb2e626377253b1b4fea8b7cf8d80369a24b70447fea8"
+  },
+  "retrieval_configuration": {
+    "top_k": 5,
+    "min_score": -1.0,
+    "candidate_k": null,
+    "rrf_k": null,
+    "rerank_top_n": null
+  },
+  "controller_configuration": {
+    "assessment_provider": "GenerationPolicyEvidenceAssessmentProvider",
+    "max_retrievals": 2,
+    "max_rewrites": 1,
+    "timeout_seconds": 30.0
+  },
+  "usage": {
+    "paid_model_calls": 2,
+    "input_tokens": 2908,
+    "output_tokens": 130,
+    "total_tokens": 3038,
+    "cost_usd": null,
+    "cost_note": "Token usage is collected when exposed by the provider; model pricing is not hard-coded."
+  },
+  "report": {
+    "total_cases": 1,
+    "answerable_cases": 1,
+    "unanswerable_cases": 0,
+    "correct_cases": 1,
+    "outcome_accuracy": 1.0,
+    "answerable_acceptance_rate": 1.0,
+    "answerable_correct_rate": 1.0,
+    "answerable_false_rejection_rate": 0.0,
+    "no_answer_rejection_rate": 0.0,
+    "no_answer_false_positive_rate": 0.0,
+    "error_rate": 0.0,
+    "mean_expected_evidence_recall": 1.0,
+    "excluded_chunk_selection_rate": 0.0,
+    "rewritten_cases": 1,
+    "rewrite_trigger_rate": 1.0,
+    "rewrite_gain_rate": 1.0,
+    "rewrite_harm_rate": 0.0,
+    "mean_retrieval_count": 2.0,
+    "mean_rewrite_count": 1.0,
+    "duration_mean_ms": 3111.9035849999364,
+    "duration_p50_ms": 3111.9035849999364,
+    "duration_p95_ms": 3111.9035849999364,
+    "cases": [
+      {
+        "case_id": "quality-eligibility-and-evidence",
+        "query_types": [
+          "multi-evidence",
+          "synonym",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "规则直接列明质量退款所需的照片，以及照片不足时需补充的连续操作视频。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "quality-after-sales-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v2#evidence",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#eligibility",
+            "seller-service-v1#missing-response",
+            "no-reason-return-v1#eligibility",
+            "no-reason-return-v1#used-goods",
+            "quality-after-sales-v2#review-window"
+          ],
+          [
+            "quality-after-sales-v2#evidence",
+            "quality-after-sales-v2#eligibility",
+            "quality-after-sales-v2#review-window",
+            "quality-after-sales-v2#application-process",
+            "seller-service-v1#missing-response"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "新买的电器不能启动，我是否能申请质量退款，同时应该准备哪些照片或视频？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#review-window"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#review-window"
+            ],
+            "search_duration_ms": 216.20958300002258,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "现有规则说明质量退款条件，但未说明申请所需的照片或视频材料。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [
+                "quality-after-sales-v2#eligibility"
+              ],
+              "rewritten_query": "质量退款申请需要准备哪些照片或视频证据？"
+            },
+            "assessment_duration_ms": 1598.1787929999882
+          },
+          {
+            "round_number": 2,
+            "query": "质量退款申请需要准备哪些照片或视频证据？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#evidence",
+              "quality-after-sales-v2#eligibility",
+              "quality-after-sales-v2#review-window",
+              "quality-after-sales-v2#application-process",
+              "seller-service-v1#missing-response"
+            ],
+            "carried_chunk_ids": [
+              "quality-after-sales-v2#eligibility"
+            ],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#evidence",
+              "quality-after-sales-v2#eligibility",
+              "quality-after-sales-v2#review-window",
+              "quality-after-sales-v2#application-process",
+              "seller-service-v1#missing-response"
+            ],
+            "search_duration_ms": 5.9908749999522115,
+            "assessment": {
+              "decision": "answer",
+              "reason": "规则直接列明质量退款所需的照片，以及照片不足时需补充的连续操作视频。",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v2#evidence"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1291.459750999934
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 3111.9035849999364,
+        "expected_evidence_recall": 1.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": true,
+        "rewrite_harm": false,
+        "outcome_correct": true,
+        "failure_reasons": []
+      }
+    ]
+  },
+  "boundaries": [
+    "Fixed synthetic policy corpus and queries only.",
+    "Metrics do not represent production answer accuracy.",
+    "Expected and excluded truth is used only after each run.",
+    "Latency is local single-process wall-clock time, not load testing.",
+    "The total timeout is cooperative and cannot cancel blocked calls.",
+    "Cost is not calculated because model pricing is not versioned here."
+  ]
+}

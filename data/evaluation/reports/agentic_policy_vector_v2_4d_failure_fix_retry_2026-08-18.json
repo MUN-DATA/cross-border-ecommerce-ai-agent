@@ -1,0 +1,314 @@
+{
+  "evaluation_name": "agentic-policy-retrieval-v2-4d",
+  "evaluated_at": "2026-08-18T12:18:24.481795+00:00",
+  "strategy": "vector",
+  "case_dataset": "data/evaluation/policy_retrieval_cases_v2_4.json",
+  "case_dataset_sha256": "276774f8f8fca60445fb138d9409cde35ce5717c0d830b6524713a0eb15a0456",
+  "case_dataset_size": 24,
+  "evaluated_case_count": 2,
+  "evaluated_case_ids": [
+    "quality-history-evidence",
+    "quality-eligibility-and-evidence"
+  ],
+  "policy_corpus": "data/policies/v2_4",
+  "policy_corpus_sha256": "d8d15aa57fd0e3cd70aafaab6c2a1cbe46424a8d0ae7f8496a78f36552ffcc28",
+  "embedding_model": "BAAI/bge-small-zh-v1.5",
+  "reranker_model": null,
+  "assessment_configuration": {
+    "provider": "GenerationPolicyEvidenceAssessmentProvider",
+    "generation_provider": "OpenAIResponsesProvider",
+    "model_name": "gpt-5.6-luna",
+    "prompt_sha256": "56bd76cd72ffd9c2b8067675a780378dd9d115211debe35403df6b2269f3ac6e"
+  },
+  "retrieval_configuration": {
+    "top_k": 5,
+    "min_score": -1.0,
+    "candidate_k": null,
+    "rrf_k": null,
+    "rerank_top_n": null
+  },
+  "controller_configuration": {
+    "assessment_provider": "GenerationPolicyEvidenceAssessmentProvider",
+    "max_retrievals": 2,
+    "max_rewrites": 1,
+    "timeout_seconds": 30.0
+  },
+  "usage": {
+    "paid_model_calls": 4,
+    "input_tokens": 4640,
+    "output_tokens": 387,
+    "total_tokens": 5027,
+    "cost_usd": null,
+    "cost_note": "Token usage is collected when exposed by the provider; model pricing is not hard-coded."
+  },
+  "report": {
+    "total_cases": 2,
+    "answerable_cases": 2,
+    "unanswerable_cases": 0,
+    "correct_cases": 0,
+    "outcome_accuracy": 0.0,
+    "answerable_acceptance_rate": 0.5,
+    "answerable_correct_rate": 0.0,
+    "answerable_false_rejection_rate": 0.5,
+    "no_answer_rejection_rate": 0.0,
+    "no_answer_false_positive_rate": 0.0,
+    "error_rate": 0.0,
+    "mean_expected_evidence_recall": 0.25,
+    "excluded_chunk_selection_rate": 0.0,
+    "rewritten_cases": 2,
+    "rewrite_trigger_rate": 1.0,
+    "rewrite_gain_rate": 0.0,
+    "rewrite_harm_rate": 0.5,
+    "mean_retrieval_count": 2.0,
+    "mean_rewrite_count": 1.0,
+    "duration_mean_ms": 3912.927459499997,
+    "duration_p50_ms": 3487.3576250000156,
+    "duration_p95_ms": 4338.497293999979,
+    "cases": [
+      {
+        "case_id": "quality-history-evidence",
+        "query_types": [
+          "temporal",
+          "negation",
+          "version-conflict"
+        ],
+        "answerable": true,
+        "status": "insufficient",
+        "result_reason": "现有材料仅说明2025年历史版本不强制要求视频，无法直接确认题目所指2025年11月生效规则是否仍适用或是否存在新版本规则。且当前不可改写检索。",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#evidence"
+        ],
+        "selected_chunk_ids": [],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v1#evidence",
+            "quality-after-sales-v1#review-window",
+            "quality-after-sales-v1#eligibility",
+            "logistics-exception-v1#evidence",
+            "logistics-exception-v1#overdue"
+          ],
+          [
+            "quality-after-sales-v1#evidence",
+            "quality-after-sales-v1#review-window",
+            "quality-after-sales-v1#eligibility",
+            "logistics-exception-v1#evidence",
+            "logistics-exception-v1#overdue"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "按2025年11月生效的规则，质量故障举证是否强制要求视频？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v1#evidence",
+              "quality-after-sales-v1#review-window",
+              "quality-after-sales-v1#eligibility",
+              "logistics-exception-v1#evidence",
+              "logistics-exception-v1#overdue"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v1#evidence",
+              "quality-after-sales-v1#review-window",
+              "quality-after-sales-v1#eligibility",
+              "logistics-exception-v1#evidence",
+              "logistics-exception-v1#overdue"
+            ],
+            "search_duration_ms": 321.9915829999991,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "现有证据仅说明历史版本不强制要求视频，未能确认2025年11月生效规则是否有更新或适用的强制要求；需检索2025年11月有效的质量故障举证规则。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": "2025年11月生效的商品质量售后规则中，质量故障举证是否强制要求提交视频？"
+            },
+            "assessment_duration_ms": 2226.36616799997
+          },
+          {
+            "round_number": 2,
+            "query": "2025年11月生效的商品质量售后规则中，质量故障举证是否强制要求提交视频？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v1#evidence",
+              "quality-after-sales-v1#review-window",
+              "quality-after-sales-v1#eligibility",
+              "logistics-exception-v1#evidence",
+              "logistics-exception-v1#overdue"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v1#evidence",
+              "quality-after-sales-v1#review-window",
+              "quality-after-sales-v1#eligibility",
+              "logistics-exception-v1#evidence",
+              "logistics-exception-v1#overdue"
+            ],
+            "search_duration_ms": 6.546750000040902,
+            "assessment": {
+              "decision": "abstain",
+              "reason": "现有材料仅说明2025年历史版本不强制要求视频，无法直接确认题目所指2025年11月生效规则是否仍适用或是否存在新版本规则。且当前不可改写检索。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1783.5431679999942
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 4338.497293999979,
+        "expected_evidence_recall": 0.0,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": false,
+        "answerable_false_rejection": true,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": false,
+        "rewrite_harm": true,
+        "outcome_correct": false,
+        "failure_reasons": [
+          "answerable_false_rejection",
+          "missing_expected_evidence"
+        ]
+      },
+      {
+        "case_id": "quality-eligibility-and-evidence",
+        "query_types": [
+          "multi-evidence",
+          "synonym",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "status": "sufficient",
+        "result_reason": "The evidence directly specifies the required photo/video materials for a quality-issue refund application: an overall product photo, a close-up of the defective area, and, when photos cannot demonstrate the functional fault, a continuous operation video. The carried eligibility passage is not needed for this focused question.",
+        "error_code": null,
+        "retryable": false,
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "quality-after-sales-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "selected_chunk_ids": [
+          "quality-after-sales-v2#evidence"
+        ],
+        "retrieved_chunk_ids_by_round": [
+          [
+            "quality-after-sales-v2#eligibility",
+            "seller-service-v1#missing-response",
+            "no-reason-return-v1#eligibility",
+            "no-reason-return-v1#used-goods",
+            "quality-after-sales-v2#review-window"
+          ],
+          [
+            "quality-after-sales-v2#eligibility",
+            "quality-after-sales-v2#evidence",
+            "quality-after-sales-v2#review-window",
+            "quality-after-sales-v2#application-process",
+            "seller-service-v1#missing-response"
+          ]
+        ],
+        "trace": [
+          {
+            "round_number": 1,
+            "query": "新买的电器不能启动，我是否能申请质量退款，同时应该准备哪些照片或视频？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#review-window"
+            ],
+            "carried_chunk_ids": [],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "seller-service-v1#missing-response",
+              "no-reason-return-v1#eligibility",
+              "no-reason-return-v1#used-goods",
+              "quality-after-sales-v2#review-window"
+            ],
+            "search_duration_ms": 13.00820799997382,
+            "assessment": {
+              "decision": "rewrite",
+              "reason": "现有证据支持无法正常使用的商品可在签收后七日内申请质量退款或退货退款，但未说明申请所需的照片或视频材料，因此需要针对举证材料进行一次更聚焦的检索。",
+              "supporting_chunk_ids": [],
+              "carry_forward_chunk_ids": [
+                "quality-after-sales-v2#eligibility"
+              ],
+              "rewritten_query": "质量问题退款申请需要准备哪些照片或视频材料？"
+            },
+            "assessment_duration_ms": 1839.386375999993
+          },
+          {
+            "round_number": 2,
+            "query": "质量问题退款申请需要准备哪些照片或视频材料？",
+            "search_status": "success",
+            "retrieved_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "quality-after-sales-v2#evidence",
+              "quality-after-sales-v2#review-window",
+              "quality-after-sales-v2#application-process",
+              "seller-service-v1#missing-response"
+            ],
+            "carried_chunk_ids": [
+              "quality-after-sales-v2#eligibility"
+            ],
+            "available_chunk_ids": [
+              "quality-after-sales-v2#eligibility",
+              "quality-after-sales-v2#evidence",
+              "quality-after-sales-v2#review-window",
+              "quality-after-sales-v2#application-process",
+              "seller-service-v1#missing-response"
+            ],
+            "search_duration_ms": 20.06158299997196,
+            "assessment": {
+              "decision": "answer",
+              "reason": "The evidence directly specifies the required photo/video materials for a quality-issue refund application: an overall product photo, a close-up of the defective area, and, when photos cannot demonstrate the functional fault, a continuous operation video. The carried eligibility passage is not needed for this focused question.",
+              "supporting_chunk_ids": [
+                "quality-after-sales-v2#evidence"
+              ],
+              "carry_forward_chunk_ids": [],
+              "rewritten_query": null
+            },
+            "assessment_duration_ms": 1614.8054580000348
+          }
+        ],
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "duration_ms": 3487.3576250000156,
+        "expected_evidence_recall": 0.5,
+        "excluded_chunks_selected": [],
+        "answerable_accepted": true,
+        "answerable_false_rejection": false,
+        "no_answer_rejected": false,
+        "no_answer_false_positive": false,
+        "errored": false,
+        "rewrite_triggered": true,
+        "rewrite_gain": false,
+        "rewrite_harm": false,
+        "outcome_correct": false,
+        "failure_reasons": [
+          "missing_expected_evidence"
+        ]
+      }
+    ]
+  },
+  "boundaries": [
+    "Fixed synthetic policy corpus and queries only.",
+    "Metrics do not represent production answer accuracy.",
+    "Expected and excluded truth is used only after each run.",
+    "Latency is local single-process wall-clock time, not load testing.",
+    "The total timeout is cooperative and cannot cancel blocked calls.",
+    "Cost is not calculated because model pricing is not versioned here."
+  ]
+}

@@ -1,8 +1,8 @@
 # V2-4 政策检索评估契约
 
-> 当前状态：V2-4A/B/C Verified（确定性单元测试 + 固定合成集真实本地模型）
+> 当前状态：V2-4A/B/C/D/E Verified（各自限定验证边界）
 > 当前策略：纯向量、BM25 + Vector + RRF、Hybrid + Cross-Encoder Reranker
-> 不包含：证据充分性门控、查询改写、Agentic RAG
+> V2-4D当前边界：Verified（单元测试 + 固定合成集真实判断模型单轮全量评估）
 
 ## 1. 目标与业务价值
 
@@ -203,3 +203,129 @@ Reranker修正了`no-reason-used-exclusion`中“通用规则压过使用痕迹�
 因此V2-4C在固定合成集真实本地模型边界内标记为Verified，但应用默认Backend继续
 使用Vector。V2-4D将单独实现证据充分性判断、最多一次查询改写、最多两次检索和最终
 拒答，不能把Reranker高分直接解释为“可以回答”。
+
+## 10. V2-4D第一小步：证据判断与有界控制器
+
+当前最小数据流：
+
+```text
+原始Query
+→ search_policy（第1轮）
+→ Evidence Assessment：answer / rewrite / abstain
+   ├── answer：只返回判断器明确选中的本轮Chunk
+   ├── rewrite：生成一次更聚焦Query并进入第2轮
+   └── abstain：证据不足，停止并拒答
+→ 第2轮仍不足：必须拒答，不允许继续改写
+```
+
+默认边界为最多2次检索、最多1次改写、总计5秒。判断结果是严格结构化对象，回答必须
+至少选择一个支持Chunk，改写必须提供不同的新Query，拒答不得携带支持Chunk；任何
+不存在于本轮候选中的引用都会被拒绝。每轮Trace保存Query、搜索状态、返回Chunk ID、
+检索耗时、判断耗时、判断动作和理由。
+
+当前单元测试覆盖直接采用证据、改写后采用第二轮证据、改写后仍不足而拒答、首轮直接
+拒答、虚构引用、超过改写预算、检索/判断依赖失败和总时间预算。这里的超时是调用边界
+的协作式总预算检查，无法硬中断已阻塞的Backend或模型调用；Trace目前也只随结果返回，
+尚未写入Agent Run/Step/Attempt。
+
+因此在当时的第一小步检查点，本小模块标记为Verified（单元测试），V2-4D整体仍为
+In Progress。后续步骤必须复用现有24个Case与真值，增加证据充分性判断评估字段，
+同时报告无答案假阳性率、
+有答案误拒答率、改写收益/伤害、检索轮数和端到端延迟；在这些证据产生前，不能声称
+无答案问题已解决，也不能称完整Agentic RAG已验证。
+
+## 11. V2-4D第二小步：真值隔离的离线评分
+
+评分器复用原24个Case，但严格分离运行输入与离线真值：
+
+```text
+运行阶段：query + top_k + as_of_date → Bounded Retriever → Result + Trace
+评分阶段：Result + Trace + expected/excluded truth → Case Score → Report
+```
+
+控制器不会收到`expected_chunk_ids`或`excluded_chunk_ids`，避免用答案指导证据选择或
+Query改写。逐Case结果记录最终选择证据、各轮候选、状态、轮数、改写数和耗时；聚合
+指标包括：
+
+- 有答案接受率、证据完整且未选中排除Chunk的正确率、误拒答率；
+- 无答案拒答率、假阳性率与系统错误率；
+- 最终expected证据Recall和排除证据选中率；
+- 改写触发率、改写收益率与改写伤害率；
+- 平均检索/改写次数及端到端P50/P95。
+
+固定24 Case的“全部拒答”反例用于验证指标制衡：无答案拒答率为1.0、假阳性率为0，
+但20个有答案Case全部误拒答，整体正确率只有4/24。该结果不是候选策略基线，只证明
+评分器能揭露单项指标投机。当前评分器为Verified（单元测试 + 固定集反例回归），尚未
+调用真实判断Provider或保存V2-4D质量报告。
+
+## 12. V2-4D第三小步：真实评估入口与安全门
+
+真实评估入口已经串联：
+
+```text
+固定Case（全量或显式case-id子集）
+→ Vector / Hybrid / Hybrid + Reranker Backend
+→ search_policy（默认min_score=-1.0）
+→ BoundedAgenticPolicyRetriever
+→ Responses Evidence Assessment Provider
+→ 真值隔离评分器
+→ 版本化JSON报告
+```
+
+`min_score=-1.0`的目的是让充分性判断器看到本轮Top-K候选；Hybrid的RRF分数与
+Reranker的Sigmoid logit都不是已校准答案概率，不能继续把`0.64`当作统一拒答门槛。
+
+报告新增：Case数据集、政策语料与判断Prompt SHA-256；Embedding/Reranker/判断模型；
+Top-K、候选数、RRF参数、检索/改写/时间预算；模型调用数与输入、输出和总Token；完整
+逐Case评分与Trace。价格不硬编码，因此当前只采集Token，`cost_usd`保留为空并注明原因。
+
+真实执行需要同时满足：
+
+1. `RUN_AGENTIC_POLICY_EVALUATION=1`；
+2. 命令行`--confirm-paid-model`；
+3. 进程已注入`OPENAI_API_KEY`，其值不会进入报告。
+
+`--case-id`可重复指定，用于在全量24 Case前运行少量有答案、多证据和无答案冒烟。
+Mock端到端装配、筛选、未知Case前置失败、报告原子写入及三重安全门已经Verified
+（单元测试）。
+
+## 13. V2-4D真实固定集结果
+
+最终报告为
+`data/evaluation/reports/agentic_policy_vector_v2_4d_real_verified_2026-08-18.json`。
+数据集、语料和Prompt均用SHA-256固定；检索策略为Vector，Top-K为5，最多检索2次、
+改写1次，真实评估总预算30秒，判断输出最多生成2次以有界恢复无效JSON。
+
+- 24/24 Case通过；20个有答案Case正确率1.0，4个无答案Case拒答率1.0；
+- 无答案假阳性率、排除Chunk选择率、错误率和改写伤害率均为0；
+- expected证据Recall为1.0；5个Case触发改写，1个产生可测收益；
+- 共29次付费判断调用，输入42,379、输出1,845、合计44,224 Token；
+- 端到端P50约1.66秒、P95约3.09秒；价格未硬编码，成本字段仍为空。
+
+此前真实运行暴露并保留了时间语义误判、跨轮证据丢失、背景证据污染和JSON截断，最终
+实现增加日期过滤保证、选择性证据携带与最终证据闭包、最小证据规则、简短结构化输出和
+最多一次协议重试。历史失败报告属于诊断证据，不能与最终配置混算。多证据困难Case在
+最终Prompt哈希下额外重复3次并3/3通过，但完整24题只运行一轮最终配置，因此不能宣称
+多轮全量稳定性或生产准确率。控制器尚未接入默认API，Trace尚未持久化，总预算也不是
+驱动级硬超时；这些仍是后续边界。
+
+## 14. V2-4E联合回归
+
+V2-4E不增加第四种检索算法，而是把以下证据放进同一个可重复门禁：
+
+1. 相同政策Case与语料SHA-256下，Vector、Hybrid和Hybrid + Reranker的质量签名与
+   历史基线一致；延迟单独报告，不因机器环境变化做精确相等判断；
+2. V2-4D最终报告保持24/24，无答案假阳性、排除证据选择、错误和改写伤害均为0；
+3. Agent Evaluation v2的数据集和Prompt SHA-256与V2-3基线一致，8 Case重复3轮，
+   24/24 case-run与三轮整轮通过率1.0，各确定性评分维度最低值均为1.0；
+4. Token或价格缺失时保持未知，不把空值解释为零成本。
+
+最终联合报告：
+`data/evaluation/reports/v2_4e_joint_regression_2026-08-19.json`。五项门禁全部为真，
+`overall_passed=true`。本轮检索热P95分别约为Vector 5.27ms、Hybrid 6.02ms、Reranked
+461.29ms；Agent任务平均单Case约4.52秒。这些仅是本地单进程与固定合成集观测。
+
+联合回归先后保留9/24与22/24两份失败诊断。前者定位到旧PostgreSQL持久卷没有自动
+执行后来新增的004种子；后者定位到模型对真实已观察证据ID使用了非契约方括号格式。
+最终Runtime只规范化本轮已观察ID的`[ id ]`与`[数据证据ID]id`语法，再执行原有
+Grounding；虚构或未观察ID仍会失败。固定Case、真值和Agent Prompt均未修改。

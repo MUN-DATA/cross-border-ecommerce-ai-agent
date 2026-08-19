@@ -12,10 +12,11 @@ CASES_PATH = (
     / "evaluation"
     / "agent_task_cases_v2.json"
 )
+PAID_EVALUATION_ENV = "RUN_AGENT_TASK_EVALUATION"
 
 
-def main() -> None:
-    """Run the fixed Agent task set with real configured dependencies."""
+def build_parser() -> ArgumentParser:
+    """Build the CLI parser without importing runtime dependencies."""
 
     parser = ArgumentParser(description="Run the Agent task evaluation set.")
     parser.add_argument(
@@ -40,14 +41,39 @@ def main() -> None:
         action="store_true",
         help="Write the report without also printing the JSON to stdout.",
     )
-    args = parser.parse_args()
-    if args.runs < 1:
-        parser.error("--runs must be at least one")
+    parser.add_argument(
+        "--confirm-paid-model",
+        action="store_true",
+        help="Confirm that this run may call the configured paid model.",
+    )
+    return parser
+
+
+def _require_paid_evaluation_confirmation(
+    parser: ArgumentParser,
+    args: object,
+) -> None:
+    if os.getenv(PAID_EVALUATION_ENV) != "1":
+        parser.error(
+            f"{PAID_EVALUATION_ENV}=1 is required for paid evaluation"
+        )
+    if not getattr(args, "confirm_paid_model"):
+        parser.error("--confirm-paid-model is required for paid evaluation")
     if not os.getenv("OPENAI_API_KEY"):
         parser.error(
             "OPENAI_API_KEY must be injected into the evaluation process; "
             "the value is never written to the report."
         )
+
+
+def main() -> None:
+    """Run the fixed Agent task set with real configured dependencies."""
+
+    parser = build_parser()
+    args = parser.parse_args()
+    if args.runs < 1:
+        parser.error("--runs must be at least one")
+    _require_paid_evaluation_confirmation(parser, args)
 
     # Delay application and evaluation imports so --help and argument failures
     # do not require model/database dependencies or initialize runtime state.

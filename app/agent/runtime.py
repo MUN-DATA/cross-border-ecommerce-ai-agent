@@ -13,7 +13,10 @@ from app.agent.contracts import (
     AgentTraceStep,
     AgentToolCall,
 )
-from app.agent.grounding import validate_final_answer
+from app.agent.grounding import (
+    normalize_observed_citation_format,
+    validate_final_answer,
+)
 from app.agent.persistence import AgentRunPersistenceError, AgentRunStore
 from app.tools.executor import ToolExecutor, ToolTimeoutError
 from app.tools.registry import ToolRegistry
@@ -85,9 +88,13 @@ class AgentRuntime:
             decision_duration_ms = self._elapsed_ms(decision_started)
             # 判断是当前的decision是不是最终的final answer
             if isinstance(decision, AgentFinalAnswer):
+                normalized_answer = normalize_observed_citation_format(
+                    decision.answer,
+                    state.observations,
+                )
                 try:
                     validate_final_answer(
-                        decision.answer,
+                        normalized_answer,
                         state.observations,
                     )
                 except ValueError:
@@ -95,7 +102,7 @@ class AgentRuntime:
                         AgentTraceStep(
                             step_number=state.step_count,
                             decision_type="final_answer",
-                            result={"answer": decision.answer},
+                            result={"answer": normalized_answer},
                             decision_duration_ms=decision_duration_ms,
                             status="failed",
                             error_code="invalid_final_answer",
@@ -116,12 +123,12 @@ class AgentRuntime:
                     AgentTraceStep(
                         step_number=state.step_count,
                         decision_type="final_answer",
-                        result={"answer": decision.answer},
+                        result={"answer": normalized_answer},
                         decision_duration_ms=decision_duration_ms,
                         status="completed",
                     )
                 )
-                state.final_answer = decision.answer
+                state.final_answer = normalized_answer
                 state.status = AgentRunStatus.COMPLETED
                 return self._finish(state, run_started)
 

@@ -7,6 +7,7 @@ from app.agent.grounding import (
     PARTIAL_CAUSE_EVIDENCE_STATEMENT,
     POLICY_UNAVAILABLE_STATEMENT,
     PRODUCT_NOT_FOUND_CONCLUSION,
+    normalize_observed_citation_format,
     validate_final_answer,
     validate_grounded_citations,
     validate_policy_citations,
@@ -151,6 +152,27 @@ def test_grounding_requires_both_data_and_policy_evidence() -> None:
             ),
             observations,
         )
+
+
+def test_citation_normalization_repairs_only_observed_ids() -> None:
+    metric_id = "data:product-operations:SKU-001:2026-08-14:trend"
+    observations = [
+        build_operations_observation(),
+        build_policy_observation(["policy-v1#quality"]),
+    ]
+
+    normalized = normalize_observed_citation_format(
+        (
+            f"趋势证据[ {metric_id} ]，政策证据"
+            "[政策证据ID]policy-v1#quality，未知证据"
+            "[数据证据ID]data:review:999。"
+        ),
+        observations,
+    )
+
+    assert f"[{metric_id}]" in normalized
+    assert "[policy-v1#quality]" in normalized
+    assert "[数据证据ID]data:review:999" in normalized
 
 
 def test_grounding_requires_cause_evidence_when_quality_is_sufficient() -> None:

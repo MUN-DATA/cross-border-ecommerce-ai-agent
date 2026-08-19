@@ -283,6 +283,38 @@ def test_agent_runtime_rejects_uncited_retrieved_policy() -> None:
     assert state.error_code == "invalid_final_answer"
 
 
+def test_agent_runtime_normalizes_observed_policy_citation_syntax() -> None:
+    provider = ScriptedDecisionProvider(
+        [
+            AgentToolCall(
+                tool_name="search_policy",
+                arguments={
+                    "query": "quality refund policy",
+                    "as_of_date": "2026-08-14",
+                },
+            ),
+            AgentFinalAnswer(
+                answer="质量问题可以申请退款。[ policy-v1#quality ]"
+            ),
+        ]
+    )
+    registry = ToolRegistry()
+    registry.register(PolicyEvidenceTool())
+    runtime = AgentRuntime(registry, provider)
+
+    state = runtime.run(
+        AgentRequest(
+            query="Use policy evidence.",
+            as_of_date="2026-08-14",
+        )
+    )
+
+    assert state.status == AgentRunStatus.COMPLETED
+    assert state.final_answer == (
+        "质量问题可以申请退款。[policy-v1#quality]"
+    )
+
+
 def test_agent_runtime_rejects_mismatched_tool_analysis_date() -> None:
     provider = ScriptedDecisionProvider(
         [
