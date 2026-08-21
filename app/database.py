@@ -18,6 +18,19 @@ engine: Engine = create_engine(
 )
 
 
+def create_text_to_sql_engine(database_url: str) -> Engine:
+    """Build the isolated, bounded pool used only by Safe SQL execution."""
+
+    if not database_url:
+        raise ValueError("database_url must not be empty")
+    return create_engine(
+        database_url,
+        pool_pre_ping=True,
+        pool_size=4,
+        max_overflow=0,
+    )
+
+
 def check_database_connection() -> bool:
     """Return True when PostgreSQL accepts a simple query."""
 

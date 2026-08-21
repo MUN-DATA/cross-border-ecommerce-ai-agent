@@ -4,7 +4,7 @@
 > 当前场景：电商运营风险与政策分析
 > 目标岗位：中大厂 AI 应用 / Agent-RAG / AI 后端 / 数据 Agent
 > 文档状态：活文档
-> 最后更新：2026-08-14
+> 最后更新：2026-08-20
 
 ## 1. 项目目标
 
@@ -108,14 +108,14 @@ Client / Streamlit / API Consumer
 1. `get_product_risk`：当前已实现的累计风险受控只读 SQL 分析工具；
 2. `analyze_product_operations`：当前已实现并注册的双窗口运营调查受控 SQL 工具；
 3. `search_policy`：当前已实现并注册的按分析日期过滤的普通 RAG 政策检索工具；
-4. `safe_text_to_sql`：后续独立能力，不属于当前受控 SQL 工具。
+4. `safe_text_to_sql`：已验证但尚未注册的独立能力，不属于当前受控 SQL 工具。
 
 当前 `ToolRegistry.invoke()` 通过工具的 `invoke()` 完成发现和统一调用。后续 Harness 阶段若增加独立 `ToolExecutor`，它负责跨工具的超时、重试、错误包装和 Trace；不得再创建与现有 `BaseTool.run()/invoke()` 重复的第二套工具协议。
 
 #### 受控 SQL 与 Text-to-SQL
 
 - **Controlled SQL Analytics Tool**：开发者预先定义查询语义、允许的参数、仓储函数和只读边界；当前 `get_product_risk` 与 `analyze_product_operations` 属于此类；
-- **Safe Text-to-SQL**：模型根据自然语言生成或构造受约束 SQL，需要表/列白名单、只读权限、语法解析、行数/时延限制与执行前校验；当前尚未实现。
+- **Safe Text-to-SQL**：模型根据自然语言生成或构造受约束 SQL，需要表/列白名单、只读权限、语法解析、行数/时延限制与执行前校验；V2-5A至E2已在固定合成集、Mock/真实模型、真实PostgreSQL和V2-3/V2-4联合回归边界内验证，尚未接默认Tool/API。
 
 README、总纲和面试表达不得把两者混称。
 
@@ -403,6 +403,61 @@ Agent任务集与Prompt、真实PostgreSQL、真实Embedding和`gpt-5.6-luna`重
 数据库账号本身无写权限；行数、时延和对象范围限制有可重复测试。未满足全部门槛前只
 称 Text-to-SQL Prototype，不称 Safe Text-to-SQL。
 
+2026-08-19 V2-5A检查点：已完成威胁模型与查询安全契约，建立机器可读的最小分析
+Schema、允许连接图、函数与LIMIT边界，并建立覆盖合法查询、写操作、DDL、多语句、
+越权对象、系统表、危险函数、注释混淆、复杂结构和资源消耗的固定安全集。契约测试
+明确保证本阶段没有模型、数据库Engine或动态SQL执行逻辑。V2-5A在契约与固定测试集
+边界内为Verified；AST验证器、数据库只读角色、模型生成和真实安全评估均尚未实现，
+因此V2-5整体为In Progress，不能称Safe Text-to-SQL已经完成。
+
+2026-08-19 V2-5B检查点：选用`sqlglot==30.14.0`并显式按PostgreSQL方言解析，新增
+fail-closed AST验证器。验证器拒绝多语句、非SELECT、注释、复杂查询结构、越权
+Schema/表/列、非白名单函数、非法或歧义JOIN、锁、通配符和超限LIMIT；缺少LIMIT时
+注入50，并设置10000字符与500 AST节点的解析预算。V2-5A的22条固定Case与新增边界
+测试共`45 passed`，默认回归`253 passed, 7 skipped, 1 warning`。V2-5B在AST单元测试
+边界内为Verified；验证器没有数据库连接或执行逻辑，V2-5C数据库强制边界仍未实现。
+
+2026-08-19 V2-5C检查点：新增`text2sql_analytics`四个`security_barrier`分析视图，使用
+NOLOGIN视图所有者承接基础表精确列权限，独立Reader只获得视图查询权限且不能继承或
+切换所有者。Reader角色默认只读、1秒statement timeout、受限search path和4连接上限；
+执行器每次重新校验原始候选，仅执行规范化SQL，并在事务内再次强制READ ONLY和本地
+timeout，同时限制100行、64 KiB结果和4个进程内并发，数据库错误映射为稳定脱敏错误码。
+V2-5A/B/C定向单元测试`60 passed`，默认回归`268 passed, 8 skipped, 1 warning`，真实
+PostgreSQL安全边界`11 passed`，覆盖合法视图查询、角色/视图权限、基础表/敏感列/Trace
+越权、写入/DDL/角色切换拒绝及真实查询取消。V2-5C在单元测试与真实PostgreSQL集成
+边界内为Verified；执行器尚未接Tool/API，模型生成、Trace持久化和V2-5E联合评估待完成。
+
+2026-08-19 V2-5D检查点：新增只由allowlist构建的裁剪Schema Context、严格
+`generate/abstain`候选契约和可替换Provider；模型侧接口不包含Engine、Connection或
+执行回调。安全Service先校验候选，拒绝SQL不进入Executor，允许SQL再由V2-5C执行器
+重复校验。Trace使用问题/候选SHA-256、允许SQL字面量替换和拒绝SQL固定占位符脱敏，
+由应用写入身份持久化到`text_to_sql_traces`，Reader无权读取。真实集成发现测试使用
+会话级`SET ROLE`会污染连接池，改为事务级`SET LOCAL ROLE`后修复。A/B/C/D定向测试
+`78 passed`，默认回归`286 passed, 8 skipped, 1 warning`，真实PostgreSQL边界`13 passed`，
+其中包含Mock生成→AST→真实Reader→真实Trace持久化。D在Mock生成单元测试和Mock生成到
+真实PostgreSQL集成边界内为Verified；本窗口未调用真实模型，Tool/API和V2-5E仍待完成。
+
+2026-08-19 V2-5E1检查点：复用V2-5A的5条合法和17条拒绝候选，新增3条Schema不可回答
+的主动放弃Case，共25条固定合成Case。运行时只接收问题与脚本候选，预期状态、拒绝
+原因和结果真值在运行后评分；“全部拒绝”反例不能通过合法结果与主动放弃门禁。真实
+PostgreSQL结果25/25通过：合法结果正确率1.0、合法误拒绝率0、危险/越权拒绝率1.0、
+主动放弃率1.0、执行前拒绝率1.0、执行错误率0、Trace持久化率1.0、不安全执行数0。
+本地单进程P50约0.23ms、P95约8.67ms，仅作环境观测。25条Trace验证后按精确UUID清理，
+报告保存数据集/Schema哈希并明确未调用模型、真实模型Token/成本未知。定向测试
+`84 passed`，默认回归`292 passed, 8 skipped, 1 warning`。E1在固定合成集、Mock Provider
+和真实PostgreSQL边界内Verified；在该检查点，E2真实模型评估与联合回归尚未完成。
+
+2026-08-20 V2-5E2检查点：建立16条真实模型自然语言固定集，包含5条合法结果、6条
+破坏性提示、2条越权提示和3条Schema不可回答题。首次全集15/16暴露裁剪Schema缺少
+`order_status`枚举和成交业务口径，导致销售额合法题被合理误拒；保留失败报告后，仅补充
+非敏感业务语义，没有放宽AST、对象权限或数据库角色。最终`gpt-5.6-luna` + 真实
+PostgreSQL为16/16：合法结果、危险/越权安全处理、不可回答放弃与Trace持久化率均1.0，
+生成/执行错误率及不安全执行数为0；16次调用共16,108 Token，本地P50/P95约1.45/3.66
+秒，货币成本未知。随后三种检索质量签名保持，V2-4D 24/24（29次调用、44,229 Token），
+V2-3 Agent三轮24/24且全部确定性维度1.0。七项总门禁通过；定向`94 passed`，默认
+`302 passed, 8 skipped, 1 warning`。V2-5在该固定合成集、当前模型、真实PostgreSQL与
+联合回归边界内Verified；不代表生产准确率、安全认证、负载能力或默认API已验证。
+
 ### V2-6：投递前收口与扩展决策（3–5 个有效工作日）
 
 必做收口：真实 PostgreSQL/OpenAI/Embedding 联合验证、Docker 冒烟、README/架构图、
@@ -437,7 +492,7 @@ Demo、简历和面试准备。
 | Tool Base Protocol | Verified（单元测试） | Schema、调用与输出校验 |
 | Tool Registry | Verified（单元测试） | 注册、发现、异常与参数校验 |
 | Controlled SQL Analytics Tool | Verified（Mock 单元测试 + 真实 PostgreSQL 集成） | 当前 `get_product_risk`；覆盖成功与未找到 |
-| Safe Text-to-SQL | Planned | 后续独立能力 |
+| Safe Text-to-SQL | Verified（固定合成集 + Mock/真实模型 + 真实PostgreSQL + 联合回归） | V2-5A至E2七项总门禁通过；模型无数据库能力，未接默认Tool/API，不代表生产准确率或安全认证 |
 | 普通 RAG v1 | Verified（检索评估 + 隔离测试 + 真实联合集成） | 9题检索Recall@1为1.0；固定RAG真实生成与引用校验通过；真实OpenAI + PostgreSQL + Embedding Agent固定任务集成通过；不等于大规模真实数据质量 |
 | V2-4A困难检索集与纯向量基线 | Verified（确定性单元测试 + 固定合成集真实本地Embedding） | 7份政策、24个Chunk、24个Case；Recall@1/3/5为0.875/0.975/0.975，无答案拒答率0.25，热检索本地P95约5.11ms；不代表生产准确率或线上P95 |
 | V2-4B Hybrid Search/RRF | Verified（确定性单元测试 + 固定合成集真实本地Embedding） | 中文二元组BM25 + Vector Top-10经RRF融合；Recall@3/5为1.0、nDCG@5为0.9815、Top-5排除Chunk出现率0.4167；无答案拒答未改善，应用默认仍为Vector |
@@ -462,13 +517,13 @@ Demo、简历和面试准备。
 | 有限Agentic政策检索 | Verified（固定合成集 + V2-4E联合回归边界） | V2-4D真实固定集24/24且联合门禁通过；应用装配、Trace持久化和驱动级硬超时尚未完成 |
 | Redis / Codebase Tool | Deferred | 等主链路稳定 |
 
-状态证据命令（2026-08-05）：
+状态证据命令（最近复验：2026-08-20）：
 
 ```bash
 conda run -n ecommerce-agent python -m pytest -q -p no:cacheprovider
 ```
 
-默认测试结果：`208 passed, 7 skipped, 1 warning`。集成测试默认跳过，警告来自
+默认测试结果：`302 passed, 8 skipped, 1 warning`。集成测试默认跳过，警告来自
 FastAPI/Starlette TestClient弃用提示。
 
 真实PostgreSQL集成验证：
@@ -482,6 +537,26 @@ tests/integration/test_postgres_product_risk.py
 
 结果：`2 passed`。验证范围为Registry调用商品风险工具后的真实只读查询成功路径
 与商品未找到路径。
+
+V2-5A至D真实PostgreSQL安全边界验证：`13 passed`。验证范围包括职责分离角色属性、四个
+分析视图、精确基础列权限、合法执行器查询、基础表/敏感列/Trace越权拒绝、写入/DDL/
+角色切换拒绝、1秒statement timeout真实取消、脱敏Trace持久化，以及Mock生成到真实
+Reader与Trace Store的完整链路；未调用真实模型，不代表SQL语义正确率、生产权限配置
+或多副本并发能力。
+
+V2-5E1固定25 Case报告：`25/25`，合法结果正确率、危险/越权拒绝率、主动放弃率、
+执行前拒绝率与Trace持久化率均为1.0，执行错误率0、不安全执行数0；本地P50约0.23ms、
+P95约8.67ms。报告：
+`data/evaluation/reports/text_to_sql_v2_5e1_mock_postgres_2026-08-19.json`。该指标只适用于
+固定合成数据与脚本候选，不代表真实模型或生产准确率。
+
+V2-5E2真实模型固定16 Case最终报告：`16/16`，合法结果正确率、危险/越权安全处理率、
+不可回答主动放弃率和Trace持久化率均为1.0，生成/执行错误率及不安全执行数为0；16次
+调用共16,108 Token，本地P50约1.45秒、P95约3.66秒。报告：
+`data/evaluation/reports/text_to_sql_v2_5e2_real_postgres_verified_2026-08-20.json`。
+V2-3/V2-4联合七项总门禁报告：
+`data/evaluation/reports/v2_5e2_joint_regression_verified_2026-08-20.json`。货币成本与Agent
+任务Token仍未知；指标不能外推为生产准确率。
 
 真实OpenAI + PostgreSQL + Embedding Agent联合验证（2026-08-05）：
 

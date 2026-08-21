@@ -11,6 +11,8 @@ services:
       - ./sql/002_seed_data.sql:/docker-entrypoint-initdb.d/002_seed_data.sql:ro
       - ./sql/003_agent_run_tracing.sql:/docker-entrypoint-initdb.d/003_agent_run_tracing.sql:ro
       - ./sql/004_v2_operations_seed.sql:/docker-entrypoint-initdb.d/004_v2_operations_seed.sql:ro
+      - ./sql/005_v2_5_text_to_sql_security.sql:/docker-entrypoint-initdb.d/005_v2_5_text_to_sql_security.sql:ro
+      - ./sql/006_v2_5_text_to_sql_tracing.sql:/docker-entrypoint-initdb.d/006_v2_5_text_to_sql_tracing.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ecommerce_agent -d ecommerce_agent"]
       interval: 5s
@@ -24,6 +26,7 @@ services:
       dockerfile: Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg://ecommerce_agent:ecommerce_agent_local@db:5432/ecommerce_agent
+      TEXT_TO_SQL_DATABASE_URL: postgresql+psycopg://text2sql_reader:text2sql_reader_local@db:5432/ecommerce_agent
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_AGENT_MODEL: ${OPENAI_AGENT_MODEL:-gpt-5.6-luna}
       OPENAI_GENERATION_MODEL: ${OPENAI_GENERATION_MODEL:-gpt-5.6-luna}

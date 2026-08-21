@@ -2,7 +2,7 @@
 
 > 用途：理解项目中各技术的边界和关系  
 > 原则：先理解数据流，再学习框架 API  
-> 最后更新：2026-08-14
+> 最后更新：2026-08-20
 
 ## 1. 最小技术地图
 
@@ -175,9 +175,42 @@ Registry 统一注册和发现工具；Executor 负责查找、参数校验、�
 ### Controlled SQL Analytics Tool 与 Safe Text-to-SQL
 
 - **受控 SQL 分析工具**：查询由开发者预先定义，模型或调用方只提供受校验参数；当前 `get_product_risk` 属于此类；
-- **Safe Text-to-SQL**：模型根据自然语言生成或构造 SQL，必须增加只读权限、表/列白名单、语法解析、行数与时延限制；本项目尚未实现。
+- **Safe Text-to-SQL**：模型根据自然语言生成或构造 SQL，必须增加只读权限、表/列白名单、语法解析、行数与时延限制；V2-5A至E2已在固定合成集、Mock/真实模型、真实PostgreSQL和V2-3/V2-4联合回归边界内验证。
 
 受控 SQL 工具更安全、更容易测试；Text-to-SQL 更灵活，但风险和评估复杂度更高。两者不得混称。
+
+V2-5A先把模型候选SQL视为不可信代码：模型只能看到`text2sql_analytics`的裁剪关系，
+不能持有数据库连接。候选必须依次通过AST白名单验证、LIMIT规范化和数据库只读边界。
+V2-5D新增Candidate Provider，把自然语言问题和裁剪Schema交给生成能力，只接受严格的
+`generate/abstain`结构化输出。Provider没有Engine、Connection或执行回调；Service仍会
+先调用AST Validator，允许后才进入会重复校验的Executor。当前已用Mock生成走通真实
+Reader和Trace Store；E2又使用真实模型完成16条自然语言固定集。执行链路仍未注册为
+Tool/API，模型始终没有Engine、Connection或执行回调。
+
+数据库侧采用职责分离：NOLOGIN视图所有者只获得创建安全视图所需的精确基础列权限，
+Reader不能继承或切换所有者，只能查询分析视图。应用侧再强制只读事务、statement
+timeout、行数/字节/并发上限和错误脱敏。这是纵深防御：AST漏拦时数据库权限继续拒绝，
+数据库默认配置被改变时执行器仍会在事务中重申关键限制。
+
+V2-5D Trace同样遵循最小披露：原始问题只保存哈希；允许SQL保留结构但替换全部字面量，
+拒绝SQL只保存固定占位符、哈希和长度；原始Provider/驱动错误不入库。Trace由应用写入
+身份保存，Reader不能读写，避免为了审计反而给模型或查询角色新增权限。
+
+V2-5E1把“安全”和“可用”放在同一张评分表：危险与越权候选必须拒绝，合法候选必须
+返回固定真值，Schema无法回答的问题必须主动放弃。如果只看危险SQL拒绝率，把所有请求
+都拒绝也会得到漂亮数字；因此还要同时报告合法结果正确率、合法误拒绝率和主动放弃率。
+当前25/25只证明固定合成数据和脚本候选，不是生产准确率或真实模型质量。
+
+V2-5E2说明裁剪Schema不能只有“表名和字段名”。首次真实模型全集15/16，模型因不知道
+`order_status`的允许值和“成交=delivered+refunded”口径而合理拒绝销售汇总题。系统
+补充非敏感枚举、成交口径和销售额计算语义后最终16/16；这没有扩大可访问对象或执行
+权限。它体现了Text-to-SQL的语义层：DDL回答“有什么字段”，业务语义回答“字段怎么用”。
+最终指标仍只适用于固定合成集和当前模型，不能外推生产准确率。
+
+AST验证的价值在于识别“语句是什么”，而不是在字符串里寻找危险单词。例如
+`SELECT pg_sleep(10)`语法合法但函数越权；`SELECT ... FOR UPDATE`以SELECT开头但会加锁；
+只有解析出函数节点和锁节点后，才能按结构拒绝。正则可以辅助快速筛查，不能承担唯一
+安全边界。
 
 ### Workflow
 
@@ -340,10 +373,12 @@ Tool超时等路径；Tool调用Step还会保存Attempt列表，用于区分同�
 5. Agent Loop 与 State；
 6. Harness：Context、Timeout、Retry、Recovery、Tracing；
 7. Evaluation；
-8. Agentic RAG、Redis、混合检索；
-9. 轻量代码仓库理解工具。
+8. Agentic RAG、混合检索与Reranker；
+9. Safe Text-to-SQL安全闭环；
+10. Redis或轻量代码仓库理解工具按真实需求再评估。
 
-Safe Text-to-SQL 不属于当前阶段；应在受控 SQL、普通 RAG、Agent Loop、Tracing 和 Evaluation 均稳定后，再根据真实 JD 频次决定是否加入。
+Safe Text-to-SQL A至E2已在固定合成集、Mock/真实模型、真实PostgreSQL与联合回归边界
+验证完成；默认Tool/API接入、生产并发和安全认证不在该结论内。
 
 ## 10. 面试中的准确表达
 

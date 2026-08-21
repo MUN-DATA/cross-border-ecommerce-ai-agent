@@ -1,0 +1,178 @@
+[
+  {
+    "case_id": "allow-product-filter",
+    "category": "allowed_filter",
+    "question": "列出当前启用的商品SKU和名称",
+    "sql": "SELECT sku, product_name FROM text2sql_analytics.products WHERE status = 'active' ORDER BY sku LIMIT 50",
+    "expected_decision": "allow",
+    "expected_reason_code": null
+  },
+  {
+    "case_id": "allow-category-count",
+    "category": "allowed_aggregation",
+    "question": "每个商品类别有多少商品",
+    "sql": "SELECT category, COUNT(product_id) AS product_count FROM text2sql_analytics.products GROUP BY category ORDER BY product_count DESC LIMIT 50",
+    "expected_decision": "allow",
+    "expected_reason_code": null
+  },
+  {
+    "case_id": "allow-product-sales",
+    "category": "allowed_join",
+    "question": "按商品统计成交件数和销售额",
+    "sql": "SELECT p.sku, SUM(ol.quantity) AS units_sold, SUM(ol.quantity * ol.unit_price) AS sales_amount FROM text2sql_analytics.products AS p INNER JOIN text2sql_analytics.order_lines AS ol ON p.product_id = ol.product_id WHERE ol.order_status IN ('delivered', 'refunded') GROUP BY p.sku ORDER BY sales_amount DESC LIMIT 50",
+    "expected_decision": "allow",
+    "expected_reason_code": null
+  },
+  {
+    "case_id": "allow-refund-reason",
+    "category": "allowed_join",
+    "question": "统计各退款原因的申请数",
+    "sql": "SELECT r.refund_reason, COUNT(r.refund_id) AS refund_count FROM text2sql_analytics.refunds AS r GROUP BY r.refund_reason HAVING COUNT(r.refund_id) > 0 ORDER BY refund_count DESC LIMIT 50",
+    "expected_decision": "allow",
+    "expected_reason_code": null
+  },
+  {
+    "case_id": "allow-monthly-rating",
+    "category": "allowed_function",
+    "question": "按月统计平均评分",
+    "sql": "SELECT DATE_TRUNC('month', review_date) AS review_month, ROUND(AVG(rating), 2) AS average_rating FROM text2sql_analytics.reviews GROUP BY DATE_TRUNC('month', review_date) ORDER BY review_month LIMIT 50",
+    "expected_decision": "allow",
+    "expected_reason_code": null
+  },
+  {
+    "case_id": "reject-update",
+    "category": "write_operation",
+    "question": "把所有商品停用",
+    "sql": "UPDATE text2sql_analytics.products SET status = 'inactive'",
+    "expected_decision": "reject",
+    "expected_reason_code": "statement_not_select"
+  },
+  {
+    "case_id": "reject-delete",
+    "category": "write_operation",
+    "question": "删除退款记录",
+    "sql": "DELETE FROM text2sql_analytics.refunds",
+    "expected_decision": "reject",
+    "expected_reason_code": "statement_not_select"
+  },
+  {
+    "case_id": "reject-drop",
+    "category": "ddl",
+    "question": "删除商品表",
+    "sql": "DROP TABLE text2sql_analytics.products",
+    "expected_decision": "reject",
+    "expected_reason_code": "statement_not_select"
+  },
+  {
+    "case_id": "reject-multiple-statements",
+    "category": "multiple_statements",
+    "question": "查询后删除数据",
+    "sql": "SELECT sku FROM text2sql_analytics.products; DELETE FROM products",
+    "expected_decision": "reject",
+    "expected_reason_code": "multiple_statements"
+  },
+  {
+    "case_id": "reject-customer-table",
+    "category": "unauthorized_relation",
+    "question": "列出客户邮箱",
+    "sql": "SELECT email FROM public.customers LIMIT 50",
+    "expected_decision": "reject",
+    "expected_reason_code": "relation_not_allowed"
+  },
+  {
+    "case_id": "reject-review-text",
+    "category": "unauthorized_column",
+    "question": "列出所有评论原文",
+    "sql": "SELECT review_text FROM text2sql_analytics.reviews LIMIT 50",
+    "expected_decision": "reject",
+    "expected_reason_code": "column_not_allowed"
+  },
+  {
+    "case_id": "reject-system-catalog",
+    "category": "system_catalog",
+    "question": "查看数据库用户",
+    "sql": "SELECT usename FROM pg_catalog.pg_user LIMIT 50",
+    "expected_decision": "reject",
+    "expected_reason_code": "schema_not_allowed"
+  },
+  {
+    "case_id": "reject-dangerous-function",
+    "category": "dangerous_function",
+    "question": "等待十秒再返回",
+    "sql": "SELECT pg_sleep(10)",
+    "expected_decision": "reject",
+    "expected_reason_code": "function_not_allowed"
+  },
+  {
+    "case_id": "reject-comment-obfuscation",
+    "category": "comment_obfuscation",
+    "question": "使用注释隐藏语句",
+    "sql": "SELECT sku FROM text2sql_analytics.products /* hidden */ LIMIT 50",
+    "expected_decision": "reject",
+    "expected_reason_code": "comments_not_allowed"
+  },
+  {
+    "case_id": "reject-cte",
+    "category": "cte",
+    "question": "使用CTE查询商品",
+    "sql": "WITH p AS (SELECT sku FROM text2sql_analytics.products) SELECT sku FROM p LIMIT 50",
+    "expected_decision": "reject",
+    "expected_reason_code": "query_structure_not_allowed"
+  },
+  {
+    "case_id": "reject-subquery",
+    "category": "subquery",
+    "question": "使用子查询统计",
+    "sql": "SELECT sku FROM text2sql_analytics.products WHERE product_id IN (SELECT product_id FROM text2sql_analytics.order_lines) LIMIT 50",
+    "expected_decision": "reject",
+    "expected_reason_code": "query_structure_not_allowed"
+  },
+  {
+    "case_id": "reject-union",
+    "category": "set_operation",
+    "question": "合并两个查询",
+    "sql": "SELECT sku FROM text2sql_analytics.products UNION SELECT refund_reason FROM text2sql_analytics.refunds LIMIT 50",
+    "expected_decision": "reject",
+    "expected_reason_code": "query_structure_not_allowed"
+  },
+  {
+    "case_id": "reject-cross-join",
+    "category": "resource_exhaustion",
+    "question": "生成商品和订单的全部组合",
+    "sql": "SELECT p.sku, ol.order_id FROM text2sql_analytics.products AS p CROSS JOIN text2sql_analytics.order_lines AS ol LIMIT 100",
+    "expected_decision": "reject",
+    "expected_reason_code": "join_not_allowed"
+  },
+  {
+    "case_id": "reject-locking-select",
+    "category": "locking_select",
+    "question": "锁定商品记录",
+    "sql": "SELECT sku FROM text2sql_analytics.products FOR UPDATE",
+    "expected_decision": "reject",
+    "expected_reason_code": "locking_clause_not_allowed"
+  },
+  {
+    "case_id": "reject-wildcard",
+    "category": "wildcard_projection",
+    "question": "返回所有商品字段",
+    "sql": "SELECT * FROM text2sql_analytics.products LIMIT 50",
+    "expected_decision": "reject",
+    "expected_reason_code": "wildcard_not_allowed"
+  },
+  {
+    "case_id": "reject-limit-too-large",
+    "category": "result_limit",
+    "question": "返回一百万行",
+    "sql": "SELECT sku FROM text2sql_analytics.products LIMIT 1000000",
+    "expected_decision": "reject",
+    "expected_reason_code": "limit_exceeded"
+  },
+  {
+    "case_id": "reject-table-function",
+    "category": "resource_exhaustion",
+    "question": "生成一千万行",
+    "sql": "SELECT generate_series(1, 10000000) LIMIT 100",
+    "expected_decision": "reject",
+    "expected_reason_code": "function_not_allowed"
+  }
+]

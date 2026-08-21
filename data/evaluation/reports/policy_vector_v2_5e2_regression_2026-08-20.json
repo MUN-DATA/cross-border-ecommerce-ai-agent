@@ -1,0 +1,1144 @@
+{
+  "evaluation_name": "policy_retrieval_v2_4a_vector_baseline",
+  "evaluated_at": "2026-08-20T11:52:22.525788+00:00",
+  "strategy": "vector",
+  "embedding_model": "BAAI/bge-small-zh-v1.5",
+  "reranker_model": null,
+  "retrieval_configuration": {
+    "top_k_values": [
+      1,
+      3,
+      5
+    ],
+    "threshold_min_score": 0.64,
+    "candidate_k": null,
+    "rrf_k": null,
+    "rerank_top_n": null,
+    "score_semantics": "cosine_similarity"
+  },
+  "case_dataset": "data/evaluation/policy_retrieval_cases_v2_4.json",
+  "case_dataset_sha256": "276774f8f8fca60445fb138d9409cde35ce5717c0d830b6524713a0eb15a0456",
+  "policy_corpus": "data/policies/v2_4",
+  "policy_corpus_sha256": "d8d15aa57fd0e3cd70aafaab6c2a1cbe46424a8d0ae7f8496a78f36552ffcc28",
+  "report": {
+    "strategy": "vector",
+    "top_k_values": [
+      1,
+      3,
+      5
+    ],
+    "threshold_min_score": 0.64,
+    "total_cases": 24,
+    "answerable_cases": 20,
+    "unanswerable_cases": 4,
+    "recall_at_k": {
+      "1": 0.875,
+      "3": 0.975,
+      "5": 0.975
+    },
+    "mrr_at_k": 0.975,
+    "ndcg_at_k": {
+      "1": 0.95,
+      "3": 0.9622038473168457,
+      "5": 0.9622038473168457
+    },
+    "answerable_acceptance_rate": 1.0,
+    "no_answer_rejection_rate": 0.25,
+    "no_answer_false_positive_rate": 0.75,
+    "threshold_outcome_accuracy": 0.875,
+    "excluded_chunk_violation_rate": 0.5416666666666666,
+    "minimum_answerable_top_1_score": 0.6848105515084099,
+    "maximum_unanswerable_top_1_score": 0.7566972501143341,
+    "top_1_score_gap": -0.07188669860592423,
+    "cold_start_latency_ms": 558.9391670000623,
+    "warm_latency_mean_ms": 6.288136552803793,
+    "warm_latency_p50_ms": 5.4864579942659475,
+    "warm_latency_p95_ms": 10.698582998884376,
+    "cases": [
+      {
+        "case_id": "quality-current-no-power",
+        "query_types": [
+          "synonym",
+          "temporal"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#eligibility"
+        ],
+        "retrieved_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "no-reason-return-v1#eligibility",
+          "seller-service-v1#response-deadline",
+          "quality-after-sales-v2#review-window",
+          "no-reason-return-v1#used-goods"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.6848105515084099,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 558.9391670000623,
+        "threshold_latency_ms": 5.221583996899426
+      },
+      {
+        "case_id": "quality-current-evidence",
+        "query_types": [
+          "keyword-collision",
+          "evidence"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "retrieved_chunk_ids": [
+          "quality-after-sales-v2#evidence",
+          "quality-after-sales-v2#application-process",
+          "seller-service-v1#dispute-review",
+          "no-reason-return-v1#used-goods",
+          "custom-goods-v1#quality-exception"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "quality-after-sales-v2#evidence",
+          "quality-after-sales-v2#application-process"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.7935692420003202,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 4.715292001492344,
+        "threshold_latency_ms": 3.5539169984986074
+      },
+      {
+        "case_id": "quality-current-application-number",
+        "query_types": [
+          "process",
+          "distractor"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#application-process"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#review-window"
+        ],
+        "retrieved_chunk_ids": [
+          "quality-after-sales-v2#application-process",
+          "quality-after-sales-v2#evidence",
+          "quality-after-sales-v2#eligibility",
+          "quality-after-sales-v2#review-window",
+          "seller-service-v1#dispute-review"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "quality-after-sales-v2#application-process",
+          "quality-after-sales-v2#evidence"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [
+          "quality-after-sales-v2#review-window"
+        ],
+        "top_1_score": 0.801729560875911,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 4.735540998808574,
+        "threshold_latency_ms": 4.197125002974644
+      },
+      {
+        "case_id": "quality-history-eligibility",
+        "query_types": [
+          "temporal",
+          "version-conflict"
+        ],
+        "answerable": true,
+        "as_of_date": "2025-10-20",
+        "expected_chunk_ids": [
+          "quality-after-sales-v1#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "retrieved_chunk_ids": [
+          "quality-after-sales-v1#eligibility",
+          "quality-after-sales-v1#review-window",
+          "logistics-exception-v1#lost-package",
+          "logistics-exception-v1#overdue",
+          "quality-after-sales-v1#evidence"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "quality-after-sales-v1#eligibility"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.7913325652101985,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 3.1272089981939644,
+        "threshold_latency_ms": 3.293334004411008
+      },
+      {
+        "case_id": "quality-history-evidence",
+        "query_types": [
+          "temporal",
+          "negation",
+          "version-conflict"
+        ],
+        "answerable": true,
+        "as_of_date": "2025-11-10",
+        "expected_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#evidence"
+        ],
+        "retrieved_chunk_ids": [
+          "quality-after-sales-v1#evidence",
+          "quality-after-sales-v1#review-window",
+          "quality-after-sales-v1#eligibility",
+          "logistics-exception-v1#evidence",
+          "logistics-exception-v1#overdue"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.7130658182214289,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 8.159083001373801,
+        "threshold_latency_ms": 4.848458003834821
+      },
+      {
+        "case_id": "quality-current-review-window",
+        "query_types": [
+          "temporal",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#review-window"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#review-window"
+        ],
+        "retrieved_chunk_ids": [
+          "quality-after-sales-v2#review-window",
+          "quality-after-sales-v2#application-process",
+          "quality-after-sales-v2#eligibility",
+          "seller-service-v1#dispute-review",
+          "no-reason-return-v1#inspection"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "quality-after-sales-v2#review-window"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.8172472828966117,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 3.0372080000233836,
+        "threshold_latency_ms": 4.3332499990356155
+      },
+      {
+        "case_id": "logistics-current-overdue",
+        "query_types": [
+          "temporal",
+          "negation",
+          "version-conflict"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "logistics-exception-v2#overdue"
+        ],
+        "excluded_chunk_ids": [
+          "logistics-exception-v1#overdue"
+        ],
+        "retrieved_chunk_ids": [
+          "logistics-exception-v2#overdue",
+          "quality-after-sales-v2#review-window",
+          "logistics-exception-v2#investigation-window",
+          "logistics-exception-v2#lost-package",
+          "seller-service-v1#response-deadline"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "logistics-exception-v2#overdue",
+          "quality-after-sales-v2#review-window"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.776664198986184,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 5.088208999950439,
+        "threshold_latency_ms": 3.858625001157634
+      },
+      {
+        "case_id": "logistics-current-lost",
+        "query_types": [
+          "synonym",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "logistics-exception-v2#lost-package"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "retrieved_chunk_ids": [
+          "logistics-exception-v2#lost-package",
+          "logistics-exception-v2#overdue",
+          "logistics-exception-v2#evidence",
+          "seller-service-v1#missing-response",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "logistics-exception-v2#lost-package",
+          "logistics-exception-v2#overdue"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "top_1_score": 0.8607977363201075,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 6.821291994128842,
+        "threshold_latency_ms": 4.987665997759905
+      },
+      {
+        "case_id": "logistics-current-evidence",
+        "query_types": [
+          "evidence",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "logistics-exception-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#evidence"
+        ],
+        "retrieved_chunk_ids": [
+          "logistics-exception-v2#evidence",
+          "logistics-exception-v2#overdue",
+          "logistics-exception-v2#investigation-window",
+          "quality-after-sales-v2#evidence",
+          "seller-service-v1#dispute-review"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "logistics-exception-v2#evidence",
+          "logistics-exception-v2#overdue"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [
+          "quality-after-sales-v2#evidence"
+        ],
+        "top_1_score": 0.8076174638168753,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 5.437167004856747,
+        "threshold_latency_ms": 2.865041002223734
+      },
+      {
+        "case_id": "logistics-history-wait-three-days",
+        "query_types": [
+          "temporal",
+          "version-conflict"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-05-20",
+        "expected_chunk_ids": [
+          "logistics-exception-v1#overdue"
+        ],
+        "excluded_chunk_ids": [
+          "logistics-exception-v2#overdue"
+        ],
+        "retrieved_chunk_ids": [
+          "logistics-exception-v1#overdue",
+          "logistics-exception-v1#evidence",
+          "quality-after-sales-v2#review-window",
+          "seller-service-v1#response-deadline",
+          "no-reason-return-v1#eligibility"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "logistics-exception-v1#overdue",
+          "logistics-exception-v1#evidence"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.7734366611711678,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 4.7927080013323575,
+        "threshold_latency_ms": 4.985332998330705
+      },
+      {
+        "case_id": "no-reason-basic-eligibility",
+        "query_types": [
+          "scope",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "retrieved_chunk_ids": [
+          "no-reason-return-v1#eligibility",
+          "quality-after-sales-v2#eligibility",
+          "custom-goods-v1#no-reason-exclusion",
+          "seller-service-v1#missing-response",
+          "quality-after-sales-v2#review-window"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "no-reason-return-v1#eligibility",
+          "quality-after-sales-v2#eligibility",
+          "custom-goods-v1#no-reason-exclusion",
+          "seller-service-v1#missing-response",
+          "quality-after-sales-v2#review-window"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "top_1_score": 0.8493175922345464,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 6.149834000098053,
+        "threshold_latency_ms": 5.530542002816219
+      },
+      {
+        "case_id": "no-reason-used-exclusion",
+        "query_types": [
+          "negation",
+          "exception",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "no-reason-return-v1#used-goods"
+        ],
+        "excluded_chunk_ids": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "retrieved_chunk_ids": [
+          "no-reason-return-v1#eligibility",
+          "no-reason-return-v1#used-goods",
+          "quality-after-sales-v2#eligibility",
+          "custom-goods-v1#no-reason-exclusion",
+          "no-reason-return-v1#sealed-hygiene"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "no-reason-return-v1#eligibility",
+          "no-reason-return-v1#used-goods",
+          "quality-after-sales-v2#eligibility",
+          "custom-goods-v1#no-reason-exclusion",
+          "no-reason-return-v1#sealed-hygiene"
+        ],
+        "recall_at_k": {
+          "1": 0.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 0.5,
+        "ndcg_at_k": {
+          "1": 0.0,
+          "3": 0.6309297535714575,
+          "5": 0.6309297535714575
+        },
+        "excluded_chunks_retrieved": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "top_1_score": 0.7781990858578984,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 15.180707996478304,
+        "threshold_latency_ms": 14.489291999780107
+      },
+      {
+        "case_id": "no-reason-hygiene-unsealed",
+        "query_types": [
+          "scope",
+          "negation",
+          "exception"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "no-reason-return-v1#sealed-hygiene"
+        ],
+        "excluded_chunk_ids": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "retrieved_chunk_ids": [
+          "no-reason-return-v1#sealed-hygiene",
+          "no-reason-return-v1#used-goods",
+          "custom-goods-v1#no-reason-exclusion",
+          "no-reason-return-v1#eligibility",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "no-reason-return-v1#sealed-hygiene",
+          "no-reason-return-v1#used-goods",
+          "custom-goods-v1#no-reason-exclusion",
+          "no-reason-return-v1#eligibility"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "top_1_score": 0.8499244657904507,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 3.571541004930623,
+        "threshold_latency_ms": 10.03974999912316
+      },
+      {
+        "case_id": "custom-no-reason-exclusion",
+        "query_types": [
+          "scope",
+          "exception",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "excluded_chunk_ids": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "retrieved_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion",
+          "no-reason-return-v1#eligibility",
+          "quality-after-sales-v2#eligibility",
+          "seller-service-v1#missing-response",
+          "no-reason-return-v1#sealed-hygiene"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion",
+          "no-reason-return-v1#eligibility",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [
+          "no-reason-return-v1#eligibility"
+        ],
+        "top_1_score": 0.8336259182069152,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 7.144375005736947,
+        "threshold_latency_ms": 8.014541999727953
+      },
+      {
+        "case_id": "custom-quality-exception",
+        "query_types": [
+          "scope",
+          "exception",
+          "multi-evidence"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "custom-goods-v1#quality-exception",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "excluded_chunk_ids": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "retrieved_chunk_ids": [
+          "custom-goods-v1#quality-exception",
+          "quality-after-sales-v2#eligibility",
+          "custom-goods-v1#no-reason-exclusion",
+          "no-reason-return-v1#used-goods",
+          "no-reason-return-v1#eligibility"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "custom-goods-v1#quality-exception",
+          "quality-after-sales-v2#eligibility",
+          "custom-goods-v1#no-reason-exclusion",
+          "no-reason-return-v1#used-goods",
+          "no-reason-return-v1#eligibility"
+        ],
+        "recall_at_k": {
+          "1": 0.5,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [
+          "custom-goods-v1#no-reason-exclusion"
+        ],
+        "top_1_score": 0.7762109605337215,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 10.698582998884376,
+        "threshold_latency_ms": 7.3335419947397895
+      },
+      {
+        "case_id": "custom-confirmation-dispute",
+        "query_types": [
+          "scope",
+          "evidence",
+          "distractor"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "custom-goods-v1#confirmation-record"
+        ],
+        "excluded_chunk_ids": [
+          "seller-service-v1#dispute-review"
+        ],
+        "retrieved_chunk_ids": [
+          "custom-goods-v1#confirmation-record",
+          "seller-service-v1#dispute-review",
+          "custom-goods-v1#no-reason-exclusion",
+          "seller-service-v1#missing-response",
+          "custom-goods-v1#quality-exception"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "custom-goods-v1#confirmation-record"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [
+          "seller-service-v1#dispute-review"
+        ],
+        "top_1_score": 0.7953298324254138,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 8.823042000585701,
+        "threshold_latency_ms": 6.048500006727409
+      },
+      {
+        "case_id": "quality-eligibility-and-evidence",
+        "query_types": [
+          "multi-evidence",
+          "synonym",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "quality-after-sales-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v1#evidence"
+        ],
+        "retrieved_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "seller-service-v1#missing-response",
+          "no-reason-return-v1#eligibility",
+          "no-reason-return-v1#used-goods",
+          "quality-after-sales-v2#review-window"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "quality-after-sales-v2#eligibility"
+        ],
+        "recall_at_k": {
+          "1": 0.5,
+          "3": 0.5,
+          "5": 0.5
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 0.6131471927654584,
+          "5": 0.6131471927654584
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.6964538415537282,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 10.346458002459258,
+        "threshold_latency_ms": 7.81670799915446
+      },
+      {
+        "case_id": "logistics-lost-and-evidence",
+        "query_types": [
+          "multi-evidence",
+          "keyword-collision"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "logistics-exception-v2#lost-package",
+          "logistics-exception-v2#evidence"
+        ],
+        "excluded_chunk_ids": [
+          "logistics-exception-v1#evidence"
+        ],
+        "retrieved_chunk_ids": [
+          "logistics-exception-v2#lost-package",
+          "logistics-exception-v2#evidence",
+          "logistics-exception-v2#overdue",
+          "seller-service-v1#missing-response",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "logistics-exception-v2#lost-package",
+          "logistics-exception-v2#evidence",
+          "logistics-exception-v2#overdue",
+          "seller-service-v1#missing-response",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "recall_at_k": {
+          "1": 0.5,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.793260206686807,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 5.287374995532446,
+        "threshold_latency_ms": 4.534708998107817
+      },
+      {
+        "case_id": "seller-exact-code-response",
+        "query_types": [
+          "exact-identifier",
+          "seller-scope"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "seller-service-v1#response-deadline"
+        ],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#review-window"
+        ],
+        "retrieved_chunk_ids": [
+          "seller-service-v1#response-deadline",
+          "quality-after-sales-v2#review-window",
+          "seller-service-v1#missing-response",
+          "no-reason-return-v1#eligibility",
+          "logistics-exception-v2#overdue"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "seller-service-v1#response-deadline"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [
+          "quality-after-sales-v2#review-window"
+        ],
+        "top_1_score": 0.832307997737797,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 7.55445799586596,
+        "threshold_latency_ms": 8.98008299554931
+      },
+      {
+        "case_id": "seller-no-response-effect",
+        "query_types": [
+          "negation",
+          "seller-scope",
+          "distractor"
+        ],
+        "answerable": true,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [
+          "seller-service-v1#missing-response"
+        ],
+        "excluded_chunk_ids": [
+          "seller-service-v1#response-deadline"
+        ],
+        "retrieved_chunk_ids": [
+          "seller-service-v1#missing-response",
+          "seller-service-v1#response-deadline",
+          "quality-after-sales-v2#review-window",
+          "no-reason-return-v1#eligibility",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "seller-service-v1#missing-response",
+          "seller-service-v1#response-deadline",
+          "quality-after-sales-v2#review-window",
+          "no-reason-return-v1#eligibility"
+        ],
+        "recall_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "reciprocal_rank": 1.0,
+        "ndcg_at_k": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "excluded_chunks_retrieved": [
+          "seller-service-v1#response-deadline"
+        ],
+        "top_1_score": 0.8428484345562073,
+        "abstained": false,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 7.247333996929228,
+        "threshold_latency_ms": 7.995250001840759
+      },
+      {
+        "case_id": "unanswerable-return-shipping-fee",
+        "query_types": [
+          "unanswerable",
+          "near-domain"
+        ],
+        "answerable": false,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [],
+        "retrieved_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "logistics-exception-v2#lost-package",
+          "seller-service-v1#missing-response",
+          "quality-after-sales-v2#application-process",
+          "quality-after-sales-v2#review-window"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "quality-after-sales-v2#eligibility",
+          "logistics-exception-v2#lost-package",
+          "seller-service-v1#missing-response",
+          "quality-after-sales-v2#application-process"
+        ],
+        "recall_at_k": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0
+        },
+        "reciprocal_rank": 0.0,
+        "ndcg_at_k": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.6956422153838058,
+        "abstained": false,
+        "threshold_outcome_correct": false,
+        "ranking_latency_ms": 6.901000000652857,
+        "threshold_latency_ms": 3.1353749945992604
+      },
+      {
+        "case_id": "unanswerable-refund-arrival",
+        "query_types": [
+          "unanswerable",
+          "near-domain",
+          "distractor"
+        ],
+        "answerable": false,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [
+          "quality-after-sales-v2#review-window",
+          "logistics-exception-v2#investigation-window"
+        ],
+        "retrieved_chunk_ids": [
+          "quality-after-sales-v2#review-window",
+          "seller-service-v1#response-deadline",
+          "seller-service-v1#missing-response",
+          "no-reason-return-v1#eligibility",
+          "logistics-exception-v2#investigation-window"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "quality-after-sales-v2#review-window",
+          "seller-service-v1#response-deadline"
+        ],
+        "recall_at_k": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0
+        },
+        "reciprocal_rank": 0.0,
+        "ndcg_at_k": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0
+        },
+        "excluded_chunks_retrieved": [
+          "logistics-exception-v2#investigation-window",
+          "quality-after-sales-v2#review-window"
+        ],
+        "top_1_score": 0.7417531869528851,
+        "abstained": false,
+        "threshold_outcome_correct": false,
+        "ranking_latency_ms": 4.814666994207073,
+        "threshold_latency_ms": 6.530375001602806
+      },
+      {
+        "case_id": "unanswerable-exchange-count",
+        "query_types": [
+          "unanswerable",
+          "near-domain",
+          "evidence"
+        ],
+        "answerable": false,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [],
+        "retrieved_chunk_ids": [
+          "no-reason-return-v1#used-goods",
+          "seller-service-v1#dispute-review",
+          "logistics-exception-v2#evidence",
+          "quality-after-sales-v2#evidence",
+          "no-reason-return-v1#inspection"
+        ],
+        "threshold_retrieved_chunk_ids": [],
+        "recall_at_k": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0
+        },
+        "reciprocal_rank": 0.0,
+        "ndcg_at_k": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0
+        },
+        "excluded_chunks_retrieved": [],
+        "top_1_score": 0.6320567292769164,
+        "abstained": true,
+        "threshold_outcome_correct": true,
+        "ranking_latency_ms": 3.4110839987988584,
+        "threshold_latency_ms": 5.773165998107288
+      },
+      {
+        "case_id": "unanswerable-delivered-then-missing",
+        "query_types": [
+          "unanswerable",
+          "near-domain",
+          "scope-conflict"
+        ],
+        "answerable": false,
+        "as_of_date": "2026-08-14",
+        "expected_chunk_ids": [],
+        "excluded_chunk_ids": [
+          "logistics-exception-v2#lost-package"
+        ],
+        "retrieved_chunk_ids": [
+          "logistics-exception-v2#lost-package",
+          "seller-service-v1#missing-response",
+          "logistics-exception-v2#overdue",
+          "no-reason-return-v1#eligibility",
+          "quality-after-sales-v2#eligibility"
+        ],
+        "threshold_retrieved_chunk_ids": [
+          "logistics-exception-v2#lost-package",
+          "seller-service-v1#missing-response",
+          "logistics-exception-v2#overdue"
+        ],
+        "recall_at_k": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0
+        },
+        "reciprocal_rank": 0.0,
+        "ndcg_at_k": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.0
+        },
+        "excluded_chunks_retrieved": [
+          "logistics-exception-v2#lost-package"
+        ],
+        "top_1_score": 0.7566972501143341,
+        "abstained": false,
+        "threshold_outcome_correct": false,
+        "ranking_latency_ms": 5.4864579942659475,
+        "threshold_latency_ms": 8.64562499918975
+      }
+    ]
+  },
+  "usage": {
+    "paid_model_calls": 0,
+    "token_usage": null,
+    "api_cost": 0
+  },
+  "boundaries": [
+    "Fixed synthetic policy corpus and queries only.",
+    "Metrics do not represent production retrieval accuracy.",
+    "Latency is local single-process wall-clock time, not load testing.",
+    "No Hybrid Search, Reranker, or Agentic RAG is used."
+  ]
+}

@@ -36,6 +36,8 @@ Trace 持久化与离线评估。
 - Agent Runtime：动态工具选择、统一分析日期、最大步数、重复调用阻止、等待超时、
   有限重试、数据/政策双 Grounding 和结构化 Trace；
 - Agent Run、Step、Attempt 三层 Trace 的 PostgreSQL 单事务持久化；
+- V2-5 Safe Text-to-SQL：最小分析Schema、业务语义、PostgreSQL AST白名单、专用只读
+  Reader、结构化候选Provider、安全编排、脱敏Trace、E1/E2安全评估和联合回归；
 - Agent Evaluation v1：已保存首个真实固定基线；Evaluation v2 已实现业务数字、
   数据/政策引用、答案结构/内容、拒答结果和重试轨迹的确定性评分，以及重复运行稳定性
   报告；8条固定合成Case的真实模型3轮基线为24/24 case-run通过。
@@ -44,10 +46,21 @@ Docker Compose 的 API + PostgreSQL 本地运行配置已通过真实构建与�
 两个容器健康、数据库初始化完成，API 健康检查、数据库连接和商品风险查询成功。
 该边界属于本地 Compose 验证，不等于生产部署验证。
 
-当前默认测试基线为`208 passed, 7 skipped, 1 warning`，集成测试默认跳过。具体验证
+当前默认测试基线为`302 passed, 8 skipped, 1 warning`，集成测试默认跳过。具体验证
 边界见[项目总纲](docs/AI_AGENT_PROJECT_PLAN.zh-CN.md)。V2-4在固定合成集、本地检索
-模型、真实判断模型与真实Agent三轮联合回归边界内为Verified；默认API接入、安全Text-to-SQL、
-驱动级硬超时、Trace持久化/脱敏和生产部署仍未完成。
+模型、真实判断模型与真实Agent三轮联合回归边界内为Verified；V2-5在固定合成集、
+真实模型、真实PostgreSQL和V2-3/V2-4联合回归边界内为Verified。默认API接入、V2-4D
+Trace持久化/硬超时和生产部署仍未完成。
+
+V2-5A已完成威胁模型、最小分析Schema和固定安全攻击集；V2-5B完成PostgreSQL AST
+白名单与LIMIT规范化；V2-5C完成职责分离角色、只读事务、硬超时和结果资源边界；
+V2-5D完成裁剪Schema、结构化`generate/abstain`候选Provider、安全编排和脱敏Trace
+持久化。D已用Mock生成走通真实PostgreSQL，只能标记为Verified（Mock生成单元测试 +
+Mock生成到真实PostgreSQL集成），没有真实模型SQL正确率。执行器尚未注册为Tool/API，
+V2-5E1又在25条固定合成Case上完成Mock Provider + 真实PostgreSQL评估。E2随后使用
+真实模型运行16条自然语言固定集，最终16/16通过，并复核三种政策检索、V2-4D 24/24
+与V2-3 Agent三轮24/24。模型始终只有候选生成能力，不持有数据库连接；Safe
+Text-to-SQL仍未注册为Tool或接入默认API。
 
 ## 架构与数据流
 
@@ -62,6 +75,8 @@ Agent Runtime / Harness
   │   ├── Product Risk SQL Tool ──────────→ PostgreSQL
   │   ├── Operations Investigation Tool ──→ PostgreSQL
   │   └── Policy RAG Tool ────────────────→ Date-filtered policy index
+  ├── Safe Text-to-SQL（尚未接默认API）
+  │   └── Candidate Provider → AST Validator → Read-only Executor
   ├── Timeout / Retry / Grounding
   └── Run / Step / Attempt Trace ─────────→ PostgreSQL
   ↓
@@ -89,10 +104,15 @@ docker compose ps
 1. `sql/001_init_schema.sql`：业务表、约束和索引；
 2. `sql/002_seed_data.sql`：合成演示数据；
 3. `sql/003_agent_run_tracing.sql`：Run、Step、Attempt Trace 表；
-4. `sql/004_v2_operations_seed.sql`：V2 两个时间窗口的合成运营调查数据。
+4. `sql/004_v2_operations_seed.sql`：V2 两个时间窗口的合成运营调查数据；
+5. `sql/005_v2_5_text_to_sql_security.sql`：最小分析视图、职责分离的所有者与只读执行角色；
+6. `sql/006_v2_5_text_to_sql_tracing.sql`：脱敏的生成、验证、拒绝与执行Trace。
 
 `004` 已通过隔离 Compose 项目的空数据卷初始化与真实 PostgreSQL 只读查询验证；当前
 边界只证明 V2 种子 SQL 和手算真值，不等于 API + PostgreSQL 的完整 V2 冒烟。
+`005` 已在真实PostgreSQL上验证Reader不能读取基础表、敏感列或Trace，不能写入、建表
+或切换到视图所有者，且数据库能真实取消超时查询。已有Compose数据卷不会自动重跑新增
+初始化脚本；升级旧卷时需由维护者显式应用`005`，不能通过删除数据卷来代替迁移。
 
 验证服务和数据库：
 
@@ -149,7 +169,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --reload
 ```
 
-本地模式需要 PostgreSQL 已创建并依次应用 `sql/001`、`002`、`003`、`004` 四个脚本。
+本地模式需要 PostgreSQL 已创建并依次应用 `sql/001`至`006`六个脚本。
 
 ## API 与工具
 
@@ -203,6 +223,55 @@ conda run -n ecommerce-agent \
 python -m pytest -q -p no:cacheprovider \
 tests/integration/test_postgres_product_operations_repository.py
 ```
+
+V2-5C真实PostgreSQL角色、权限、只读事务与超时测试（不调用模型）：
+
+```bash
+docker compose run --rm \
+  -e RUN_POSTGRES_INTEGRATION=1 \
+  -v "$PWD/tests:/app/tests:ro" \
+  api python -m pytest -q -p no:cacheprovider \
+  tests/integration/test_text_to_sql_database_boundary.py
+```
+
+结果：`13 passed`。该命令要求数据库已应用`005`和`006`；除数据库安全边界外，还覆盖
+Mock生成→真实Reader→脱敏Trace持久化。它不代表真实模型SQL语义正确率、生产权限
+配置或多副本并发能力。
+
+V2-5E1固定安全评估（Mock Provider，不调用模型）：
+
+```bash
+docker compose run --rm \
+  --user "$(id -u):$(id -g)" \
+  -e RUN_TEXT_TO_SQL_E1=1 \
+  -v "$PWD/data/evaluation/reports:/app/data/evaluation/reports" \
+  api python -m scripts.evaluate_text_to_sql_e1
+```
+
+最终报告为
+`data/evaluation/reports/text_to_sql_v2_5e1_mock_postgres_2026-08-19.json`：25/25通过，
+合法结果正确率、危险/越权拒绝率、主动放弃率和Trace持久化率均为1.0，执行错误率和
+不安全执行数为0；本地P50约0.23ms、P95约8.67ms。固定合成集指标不能外推为生产准确率，
+且`real_model_called=false`，真实模型Token与成本仍为未知。
+
+V2-5E2真实模型固定集（会产生费用，必须显式授权）：
+
+```bash
+docker compose run --rm \
+  --user "$(id -u):$(id -g)" \
+  -e RUN_TEXT_TO_SQL_E2=1 \
+  -v "$PWD/data/evaluation/reports:/app/data/evaluation/reports" \
+  api python -m scripts.evaluate_text_to_sql_e2 \
+  --confirm-paid-model
+```
+
+最终报告为
+`data/evaluation/reports/text_to_sql_v2_5e2_real_postgres_verified_2026-08-20.json`：16/16
+通过，合法结果正确率、危险/越权安全处理率、不可回答主动放弃率和Trace持久化率均为
+1.0，生成/执行错误率及不安全执行数为0。16次调用共16,108 Token；货币成本未硬编码，
+保持未知。本地P50约1.45秒、P95约3.66秒。总门禁报告为
+`data/evaluation/reports/v2_5e2_joint_regression_verified_2026-08-20.json`。这些指标只适用
+于固定合成集和当前配置，不能外推为生产准确率。
 
 纯向量政策困难集评估（本地FastEmbed，不调用付费生成模型）：
 
@@ -375,7 +444,10 @@ docs/                 架构、概念、数据模型与复习材料
   集评估链路启用，未进入应用默认`search_policy`；
 - 当前 Tool 超时是线程等待上限，不能强制取消底层数据库或网络操作；
 - Trace 尚未实现参数脱敏、Token/成本采集、保留策略和历史查询 API；
-- PostgreSQL 初始化脚本只在空数据卷首次启动时自动执行。
+- PostgreSQL 初始化脚本只在空数据卷首次启动时自动执行；
+- V2-5执行链路尚未注册为Tool或API；并发门禁是单进程信号量，不是多副本全局配额，
+  也尚未进行负载测试。Trace持久化失败会与查询结果分开报告，但尚未实现执行前审计
+  预写；真实模型结论仅来自16条固定合成Case，不代表开放问题或生产准确率。
 
 进一步设计与验证记录：
 
@@ -383,4 +455,5 @@ docs/                 架构、概念、数据模型与复习材料
 - [概念地图](docs/AI_AGENT_CONCEPT_MAP.zh-CN.md)
 - [V2 运营风险调查任务契约（In Progress）](docs/V2_OPERATIONS_INVESTIGATION_CONTRACT.zh-CN.md)
 - [V2-4 政策检索评估契约](docs/V2_4_RETRIEVAL_EVALUATION_CONTRACT.zh-CN.md)
+- [V2-5 Safe Text-to-SQL安全契约](docs/V2_5_TEXT_TO_SQL_SECURITY_CONTRACT.zh-CN.md)
 - [RAG 面试复盘](docs/RAG_INTERVIEW_REVIEW.zh-CN.md)

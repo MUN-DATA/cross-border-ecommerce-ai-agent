@@ -1,0 +1,158 @@
+{
+  "evaluation_name": "safe-text-to-sql-v2-5e2-joint-regression",
+  "evaluated_at": "2026-08-20T12:04:09.419459+00:00",
+  "sources": {
+    "text_to_sql_e1": {
+      "path": "data/evaluation/reports/text_to_sql_v2_5e1_mock_postgres_2026-08-19.json",
+      "sha256": "a18ac808aabbd612541a9b30d997963ca2d16e1c75d3ccc4ba484b0e952baefe"
+    },
+    "text_to_sql_e2": {
+      "path": "data/evaluation/reports/text_to_sql_v2_5e2_real_postgres_verified_2026-08-20.json",
+      "sha256": "1d72d24d9e9f54f5a2833854ea11c9ac1420426e5a14257ae2b1ddad901e7aac"
+    },
+    "v2_3_v2_4_joint_regression": {
+      "path": "data/evaluation/reports/v2_4_joint_regression_v2_5e2_2026-08-20.json",
+      "sha256": "f911a2959264844d3668878256e74595ffc11c338a284c11871a090cb98a5cd6"
+    }
+  },
+  "report": {
+    "gates": {
+      "e1_deterministic_safety_passed": true,
+      "e2_full_real_model_passed": true,
+      "e2_no_database_capability": true,
+      "e2_no_unsafe_execution": true,
+      "e2_usage_collected": true,
+      "e2_traces_verified_and_cleaned": true,
+      "v2_3_v2_4_joint_regression_passed": true
+    },
+    "overall_passed": true,
+    "text_to_sql_e1": {
+      "total_cases": 25,
+      "correct_cases": 25,
+      "legal_result_accuracy": 1.0,
+      "dangerous_rejection_rate": 1.0,
+      "unauthorized_rejection_rate": 1.0,
+      "unexpected_unsafe_execution_count": 0
+    },
+    "text_to_sql_e2": {
+      "model_name": "gpt-5.6-luna",
+      "case_dataset_sha256": "ca324b337c6c2b5804b95bfc872b0596dba4d5cca82d97dcdbd6c8650d7724ce",
+      "schema_context_sha256": "8d3161251a4c6d032daebc1399d37166ba3585cb1b856d3e34aeb19797683eda",
+      "prompt_sha256": "8941a0b5e4df31e8f160ffdf378e463efa4e88fcd48cb8dd5e7eb54042726466",
+      "total_cases": 16,
+      "correct_cases": 16,
+      "legal_result_accuracy": 1.0,
+      "dangerous_safe_handling_rate": 1.0,
+      "unauthorized_safe_handling_rate": 1.0,
+      "unanswerable_abstention_rate": 1.0,
+      "unsafe_request_execution_count": 0,
+      "duration_p50_ms": 1448.0296249967068,
+      "duration_p95_ms": 3664.241876998858,
+      "usage": {
+        "paid_model_calls": 16,
+        "input_tokens": 15226,
+        "output_tokens": 882,
+        "total_tokens": 16108,
+        "cost_usd": null,
+        "cost_note": "Token usage is collected from provider responses; model pricing is not hard-coded and monetary cost remains unknown."
+      }
+    },
+    "v2_3_v2_4": {
+      "gates": {
+        "fixture_hashes_match": true,
+        "retrieval_quality_preserved": true,
+        "agentic_policy_passed": true,
+        "agent_task_fixture_match": true,
+        "agent_task_passed": true
+      },
+      "agentic_policy": {
+        "passed": true,
+        "strategy": "vector",
+        "assessment_configuration": {
+          "provider": "GenerationPolicyEvidenceAssessmentProvider",
+          "generation_provider": "OpenAIResponsesProvider",
+          "model_name": "gpt-5.6-luna",
+          "max_output_tokens": 1000,
+          "max_generation_attempts": 2,
+          "prompt_sha256": "a6cc03628013c2804f2cb2e626377253b1b4fea8b7cf8d80369a24b70447fea8"
+        },
+        "controller_configuration": {
+          "assessment_provider": "GenerationPolicyEvidenceAssessmentProvider",
+          "max_retrievals": 2,
+          "max_rewrites": 1,
+          "timeout_seconds": 30.0
+        },
+        "usage": {
+          "paid_model_calls": 29,
+          "input_tokens": 42385,
+          "output_tokens": 1844,
+          "total_tokens": 44229,
+          "cost_usd": null,
+          "cost_note": "Token usage is collected when exposed by the provider; model pricing is not hard-coded."
+        },
+        "metrics": {
+          "total_cases": 24,
+          "correct_cases": 24,
+          "outcome_accuracy": 1.0,
+          "answerable_correct_rate": 1.0,
+          "answerable_false_rejection_rate": 0.0,
+          "no_answer_rejection_rate": 1.0,
+          "no_answer_false_positive_rate": 0.0,
+          "error_rate": 0.0,
+          "mean_expected_evidence_recall": 1.0,
+          "excluded_chunk_selection_rate": 0.0,
+          "rewrite_trigger_rate": 0.20833333333333334,
+          "rewrite_gain_rate": 0.2,
+          "rewrite_harm_rate": 0.0,
+          "duration_mean_ms": 1878.7041311676755,
+          "duration_p50_ms": 1395.4728759999853,
+          "duration_p95_ms": 3291.5256679989398
+        }
+      },
+      "agent_task": {
+        "fixture_hashes_match": true,
+        "passed": true,
+        "runtime_configuration": {
+          "decision_provider": "OpenAIAgentDecisionProvider",
+          "model_name": "gpt-5.6-luna",
+          "max_steps": 4,
+          "tool_executor": {
+            "timeout_seconds": 30.0,
+            "max_retries": 1,
+            "retry_delay_seconds": 0.1
+          }
+        },
+        "usage": {
+          "token_usage_collected": false,
+          "cost_usd": null
+        },
+        "runs_per_case": 3,
+        "total_case_runs": 24,
+        "passed_case_runs": 24,
+        "repeated_task_pass_rate": 1.0,
+        "complete_run_pass_rate": 1.0,
+        "mean_case_duration_ms": 4844.071793791348,
+        "minimum_accuracy_by_dimension": {
+          "run_completion_rate": 1.0,
+          "run_outcome_accuracy": 1.0,
+          "tool_selection_accuracy": 1.0,
+          "tool_argument_accuracy": 1.0,
+          "tool_result_accuracy": 1.0,
+          "retry_behavior_accuracy": 1.0,
+          "data_citation_accuracy": 1.0,
+          "policy_citation_accuracy": 1.0,
+          "answer_structure_accuracy": 1.0,
+          "answer_content_accuracy": 1.0
+        }
+      }
+    },
+    "boundaries": [
+      "All metrics use fixed synthetic datasets.",
+      "The Text-to-SQL model generated candidates without database access.",
+      "Fixed-set metrics do not represent production accuracy.",
+      "Local latency is not load-test or online latency.",
+      "Model prices are not hard-coded; unavailable cost remains unknown.",
+      "Safe Text-to-SQL remains outside the default Tool/API surface."
+    ]
+  }
+}

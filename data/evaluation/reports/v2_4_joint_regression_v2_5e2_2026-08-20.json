@@ -1,0 +1,284 @@
+{
+  "evaluation_name": "v2-4e-joint-regression",
+  "evaluated_at": "2026-08-20T12:02:55.779797+00:00",
+  "sources": {
+    "vector_baseline": {
+      "path": "data/evaluation/reports/policy_vector_v2_4a_baseline_2026-08-17.json",
+      "sha256": "9d8c002cf819017d94e98737ca45b4093f2ab8656efa4a2ab971237ea5c829b7"
+    },
+    "vector_regression": {
+      "path": "data/evaluation/reports/policy_vector_v2_5e2_regression_2026-08-20.json",
+      "sha256": "05ccefdbacb322683bc72f5cec32c00c5f6ff95353b8840a1ceaf79916707b1a"
+    },
+    "hybrid_baseline": {
+      "path": "data/evaluation/reports/policy_hybrid_v2_4b_baseline_2026-08-17.json",
+      "sha256": "1dfc35dd0224ca3a814d5e835fe32690aa89c222b79b630b386f0fa8e987dbe6"
+    },
+    "hybrid_regression": {
+      "path": "data/evaluation/reports/policy_hybrid_v2_5e2_regression_2026-08-20.json",
+      "sha256": "a2ec8bd9664dfce8e39a2515aeed8f8cde7998d68420e33addea9beee68096d7"
+    },
+    "hybrid_reranked_baseline": {
+      "path": "data/evaluation/reports/policy_hybrid_reranked_v2_4c_cached_baseline_2026-08-17.json",
+      "sha256": "696f829fe37cd4198f578d5c47d9f5585e9982a9d61b228c025f23d4c1f6f732"
+    },
+    "hybrid_reranked_regression": {
+      "path": "data/evaluation/reports/policy_hybrid_reranked_v2_5e2_regression_2026-08-20.json",
+      "sha256": "d110d935e0c710761aa69fc6b6e16d27c4559340194cca53254eb50eaace10e1"
+    },
+    "agentic_policy": {
+      "path": "data/evaluation/reports/agentic_policy_vector_v2_5e2_regression_2026-08-20.json",
+      "sha256": "2874adba616cb7668164bb32f57cf304daec5895c494360b39028a09ad82f147"
+    },
+    "agent_task_baseline": {
+      "path": "data/evaluation/reports/agent_task_v2_real_baseline_3runs_2026-08-16.json",
+      "sha256": "8a3a82cb81cc43d24448b288ef41786444b39a1fad296d502f6ffaef4ad800b4"
+    },
+    "agent_task_regression": {
+      "path": "data/evaluation/reports/agent_task_v2_v2_5e2_regression_3runs_2026-08-20.json",
+      "sha256": "d86fcf3ae85108f00cf423444856248addf3958eec43b12ff1941c62b5ee02e3"
+    }
+  },
+  "report": {
+    "gates": {
+      "fixture_hashes_match": true,
+      "retrieval_quality_preserved": true,
+      "agentic_policy_passed": true,
+      "agent_task_fixture_match": true,
+      "agent_task_passed": true
+    },
+    "overall_passed": true,
+    "policy_fixture": {
+      "case_dataset_sha256": "276774f8f8fca60445fb138d9409cde35ce5717c0d830b6524713a0eb15a0456",
+      "policy_corpus_sha256": "d8d15aa57fd0e3cd70aafaab6c2a1cbe46424a8d0ae7f8496a78f36552ffcc28"
+    },
+    "retrieval": {
+      "vector": {
+        "fixture_hashes_match": true,
+        "quality_preserved": true,
+        "baseline_quality": {
+          "recall_at_k": {
+            "1": 0.875,
+            "3": 0.975,
+            "5": 0.975
+          },
+          "mrr_at_k": 0.975,
+          "ndcg_at_k": {
+            "1": 0.95,
+            "3": 0.9622038473168457,
+            "5": 0.9622038473168457
+          },
+          "answerable_acceptance_rate": 1.0,
+          "no_answer_rejection_rate": 0.25,
+          "no_answer_false_positive_rate": 0.75,
+          "threshold_outcome_accuracy": 0.875,
+          "excluded_chunk_violation_rate": 0.5416666666666666
+        },
+        "current_quality": {
+          "recall_at_k": {
+            "1": 0.875,
+            "3": 0.975,
+            "5": 0.975
+          },
+          "mrr_at_k": 0.975,
+          "ndcg_at_k": {
+            "1": 0.95,
+            "3": 0.9622038473168457,
+            "5": 0.9622038473168457
+          },
+          "answerable_acceptance_rate": 1.0,
+          "no_answer_rejection_rate": 0.25,
+          "no_answer_false_positive_rate": 0.75,
+          "threshold_outcome_accuracy": 0.875,
+          "excluded_chunk_violation_rate": 0.5416666666666666
+        },
+        "current_latency_ms": {
+          "cold_start_latency_ms": 558.9391670000623,
+          "warm_latency_mean_ms": 6.288136552803793,
+          "warm_latency_p50_ms": 5.4864579942659475,
+          "warm_latency_p95_ms": 10.698582998884376
+        }
+      },
+      "hybrid": {
+        "fixture_hashes_match": true,
+        "quality_preserved": true,
+        "baseline_quality": {
+          "recall_at_k": {
+            "1": 0.875,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr_at_k": 0.975,
+          "ndcg_at_k": {
+            "1": 0.95,
+            "3": 0.9815464876785729,
+            "5": 0.9815464876785729
+          },
+          "answerable_acceptance_rate": 1.0,
+          "no_answer_rejection_rate": 0.0,
+          "no_answer_false_positive_rate": 1.0,
+          "threshold_outcome_accuracy": 0.8333333333333334,
+          "excluded_chunk_violation_rate": 0.4166666666666667
+        },
+        "current_quality": {
+          "recall_at_k": {
+            "1": 0.875,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr_at_k": 0.975,
+          "ndcg_at_k": {
+            "1": 0.95,
+            "3": 0.9815464876785729,
+            "5": 0.9815464876785729
+          },
+          "answerable_acceptance_rate": 1.0,
+          "no_answer_rejection_rate": 0.0,
+          "no_answer_false_positive_rate": 1.0,
+          "threshold_outcome_accuracy": 0.8333333333333334,
+          "excluded_chunk_violation_rate": 0.4166666666666667
+        },
+        "current_latency_ms": {
+          "cold_start_latency_ms": 241.76441699819406,
+          "warm_latency_mean_ms": 6.390823553064887,
+          "warm_latency_p50_ms": 5.621750002319459,
+          "warm_latency_p95_ms": 11.9762910035206
+        }
+      },
+      "hybrid_reranked": {
+        "fixture_hashes_match": true,
+        "quality_preserved": true,
+        "baseline_quality": {
+          "recall_at_k": {
+            "1": 0.925,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr_at_k": 1.0,
+          "ndcg_at_k": {
+            "1": 1.0,
+            "3": 0.9959860394574094,
+            "5": 0.9959860394574094
+          },
+          "answerable_acceptance_rate": 1.0,
+          "no_answer_rejection_rate": 0.0,
+          "no_answer_false_positive_rate": 1.0,
+          "threshold_outcome_accuracy": 0.8333333333333334,
+          "excluded_chunk_violation_rate": 0.5
+        },
+        "current_quality": {
+          "recall_at_k": {
+            "1": 0.925,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr_at_k": 1.0,
+          "ndcg_at_k": {
+            "1": 1.0,
+            "3": 0.9959860394574094,
+            "5": 0.9959860394574094
+          },
+          "answerable_acceptance_rate": 1.0,
+          "no_answer_rejection_rate": 0.0,
+          "no_answer_false_positive_rate": 1.0,
+          "threshold_outcome_accuracy": 0.8333333333333334,
+          "excluded_chunk_violation_rate": 0.5
+        },
+        "current_latency_ms": {
+          "cold_start_latency_ms": 262740.0156179938,
+          "warm_latency_mean_ms": 508.95387608544934,
+          "warm_latency_p50_ms": 512.5114589973236,
+          "warm_latency_p95_ms": 608.2774580063415
+        }
+      }
+    },
+    "agentic_policy": {
+      "passed": true,
+      "strategy": "vector",
+      "assessment_configuration": {
+        "provider": "GenerationPolicyEvidenceAssessmentProvider",
+        "generation_provider": "OpenAIResponsesProvider",
+        "model_name": "gpt-5.6-luna",
+        "max_output_tokens": 1000,
+        "max_generation_attempts": 2,
+        "prompt_sha256": "a6cc03628013c2804f2cb2e626377253b1b4fea8b7cf8d80369a24b70447fea8"
+      },
+      "controller_configuration": {
+        "assessment_provider": "GenerationPolicyEvidenceAssessmentProvider",
+        "max_retrievals": 2,
+        "max_rewrites": 1,
+        "timeout_seconds": 30.0
+      },
+      "usage": {
+        "paid_model_calls": 29,
+        "input_tokens": 42385,
+        "output_tokens": 1844,
+        "total_tokens": 44229,
+        "cost_usd": null,
+        "cost_note": "Token usage is collected when exposed by the provider; model pricing is not hard-coded."
+      },
+      "metrics": {
+        "total_cases": 24,
+        "correct_cases": 24,
+        "outcome_accuracy": 1.0,
+        "answerable_correct_rate": 1.0,
+        "answerable_false_rejection_rate": 0.0,
+        "no_answer_rejection_rate": 1.0,
+        "no_answer_false_positive_rate": 0.0,
+        "error_rate": 0.0,
+        "mean_expected_evidence_recall": 1.0,
+        "excluded_chunk_selection_rate": 0.0,
+        "rewrite_trigger_rate": 0.20833333333333334,
+        "rewrite_gain_rate": 0.2,
+        "rewrite_harm_rate": 0.0,
+        "duration_mean_ms": 1878.7041311676755,
+        "duration_p50_ms": 1395.4728759999853,
+        "duration_p95_ms": 3291.5256679989398
+      }
+    },
+    "agent_task": {
+      "fixture_hashes_match": true,
+      "passed": true,
+      "runtime_configuration": {
+        "decision_provider": "OpenAIAgentDecisionProvider",
+        "model_name": "gpt-5.6-luna",
+        "max_steps": 4,
+        "tool_executor": {
+          "timeout_seconds": 30.0,
+          "max_retries": 1,
+          "retry_delay_seconds": 0.1
+        }
+      },
+      "usage": {
+        "token_usage_collected": false,
+        "cost_usd": null
+      },
+      "runs_per_case": 3,
+      "total_case_runs": 24,
+      "passed_case_runs": 24,
+      "repeated_task_pass_rate": 1.0,
+      "complete_run_pass_rate": 1.0,
+      "mean_case_duration_ms": 4844.071793791348,
+      "minimum_accuracy_by_dimension": {
+        "run_completion_rate": 1.0,
+        "run_outcome_accuracy": 1.0,
+        "tool_selection_accuracy": 1.0,
+        "tool_argument_accuracy": 1.0,
+        "tool_result_accuracy": 1.0,
+        "retry_behavior_accuracy": 1.0,
+        "data_citation_accuracy": 1.0,
+        "policy_citation_accuracy": 1.0,
+        "answer_structure_accuracy": 1.0,
+        "answer_content_accuracy": 1.0
+      }
+    },
+    "boundaries": [
+      "All quality metrics use fixed synthetic datasets.",
+      "Retrieval latency is local single-process wall-clock time.",
+      "Agentic policy metrics come from one full real-model run.",
+      "Agent task stability requires three complete real-model runs.",
+      "Missing token or price data remains unknown, not zero cost.",
+      "Results do not represent production accuracy or load latency."
+    ]
+  }
+}
