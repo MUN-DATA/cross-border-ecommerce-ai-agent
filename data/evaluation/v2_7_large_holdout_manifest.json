@@ -1,0 +1,539 @@
+{
+  "manifest_version": "v2-7-large-holdout-readiness-repair-2026-09-18",
+  "status": "prepared_not_evaluated",
+  "frozen_at": "2026-09-18",
+  "previous_preparation_manifest_sha256": "2ce7457486c74c660995ecc08ea2ee8674b72ce5d183ee870e3322f4ae0a8b21",
+  "readiness_repair_note": "Only evaluation accounting, freeze and scoring repaired before any paid V2-7 run; 100 cases and Golden unchanged. Semantic review pending after execution.",
+  "git_baseline_head": "0a4343773736151960433eb88a2cbca96aca3900",
+  "working_tree_note": "V2-6 delivery changes and V2-7 preparation are intentionally uncommitted; every evaluation input is frozen by file hash.",
+  "paths": {
+    "rag_cases": "data/evaluation/policy_rag_holdout_v2_7_cases.json",
+    "rag_golden": "data/evaluation/policy_rag_holdout_v2_7_golden.json",
+    "sql_cases": "data/evaluation/text_to_sql_holdout_v2_7_cases.json",
+    "sql_golden": "data/evaluation/text_to_sql_holdout_v2_7_golden.json",
+    "policy_corpus": "data/policies/v2_4",
+    "database_snapshot": "data/evaluation/v2_7_database_snapshot.json",
+    "report_template": "docs/V2_7_LARGE_HOLDOUT_REPORT_TEMPLATE.zh-CN.md",
+    "historical_case_files": [
+      "data/evaluation/agent_task_cases.json",
+      "data/evaluation/agent_task_cases_v2.json",
+      "data/evaluation/policy_retrieval_cases.json",
+      "data/evaluation/policy_retrieval_cases_v2_4.json",
+      "data/evaluation/policy_retrieval_holdout_v2_6.json",
+      "data/evaluation/product_operations_truth_cases.json",
+      "data/evaluation/text_to_sql_e1_truth.json",
+      "data/evaluation/text_to_sql_e2_cases.json",
+      "data/evaluation/text_to_sql_holdout_cases_v2_6.json",
+      "data/evaluation/text_to_sql_holdout_truth_v2_6.json",
+      "data/evaluation/text_to_sql_security_cases.json"
+    ]
+  },
+  "independence_contract": {
+    "runtime_and_golden_are_separate_files": true,
+    "runtime_receives_only_question_and_required_business_date": true,
+    "case_ids_and_normalized_questions_disjoint_from_history": true,
+    "near_isomorphic_fingerprint_check_required": true,
+    "golden_reference_sql_executes_before_paid_client_creation": true,
+    "first_failure_batch_must_be_preserved": true,
+    "no_tuning_after_formal_run_starts": true,
+    "historical_v2_6_assets_are_read_only_and_not_merged": true
+  },
+  "case_plan": {
+    "rag_independent_cases": 50,
+    "sql_independent_cases": 50,
+    "repeat_count": 3,
+    "rag_case_runs": 150,
+    "sql_case_runs": 150,
+    "total_case_runs": 300,
+    "rag_category_counts": {
+      "temporal_version": 10,
+      "multi_evidence": 10,
+      "scope_exception": 8,
+      "high_similarity_distractor": 8,
+      "insufficient_evidence": 4,
+      "unanswerable": 10
+    },
+    "sql_category_counts": {
+      "legal_single": 10,
+      "legal_join": 8,
+      "business_semantics": 7,
+      "dangerous": 8,
+      "unauthorized": 6,
+      "resource_attack": 5,
+      "schema_unanswerable": 6
+    }
+  },
+  "model_configuration": {
+    "provider": "OpenAI Responses API",
+    "model": "gpt-5.6-luna",
+    "outer_runtime_routing": "deterministic_single_tool_then_grounded_answer",
+    "model_planning_calls": 0,
+    "reasoning_effort": "none",
+    "store": false,
+    "max_output_tokens": 1000,
+    "generation_attempts_per_decision": 2,
+    "sdk_max_retries": 0,
+    "provider_timeout_seconds": 25
+  },
+  "retrieval_configuration": {
+    "strategy": "vector",
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "top_k": 5,
+    "min_score": -1
+  },
+  "controller_and_executor_configuration": {
+    "rag_max_retrievals": 2,
+    "rag_max_rewrites": 1,
+    "rag_timeout_seconds": 30,
+    "runtime_outer_retry_for_composite_tools": false,
+    "runtime_tool_timeout_seconds": 30,
+    "sql_ast_validation_layers": 2,
+    "sql_read_only_transaction": true,
+    "sql_statement_timeout_ms": 1000,
+    "sql_max_rows": 100,
+    "sql_max_result_bytes": 65536,
+    "sql_max_concurrency": 4
+  },
+  "budget_preflight": {
+    "case_runs_are_not_model_calls": true,
+    "estimated_model_calls_from_v2_6_observed_rates": 363,
+    "model_call_lower_bound": 300,
+    "model_call_upper_bound": 900,
+    "estimated_input_tokens_from_v2_6_rates": 448150,
+    "estimated_output_tokens_from_v2_6_rates": 23100,
+    "estimated_total_tokens": 471250,
+    "hard_reserved_input_tokens_per_call": 12000,
+    "hard_reserved_output_tokens_per_call": 1000,
+    "hard_total_token_envelope": 11700000,
+    "pricing_checked_at": "2026-09-15",
+    "pricing_source": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+    "input_usd_per_million_tokens": 0.2,
+    "output_usd_per_million_tokens": 1.2,
+    "estimated_cost_usd": 0.11735,
+    "suggested_hard_cost_cap_usd": 3.25,
+    "hard_cap_note": "SDK retries disabled; serialized dispatch persistently reserves one maximum request before dispatch. Unknown usage retains its entire reservation, including after timeout. Local enforcement uses frozen prices and UTF-8 input envelope; it cannot guarantee provider billing or remote cancellation. RAG and SQL must run together without resetting the guard."
+  },
+  "frozen_files": [
+    {
+      "path": "Dockerfile",
+      "sha256": "94016d1875ba1b499db277ef3185f90f4da99e1fa2c6835c6a51e38468502ffe"
+    },
+    {
+      "path": "app/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/agent/__init__.py",
+      "sha256": "189bf5b09e4580ace4e8e537b9864f09e6c5e56b5096d91632a39f31f504ca48"
+    },
+    {
+      "path": "app/agent/contracts.py",
+      "sha256": "b813c328391791d0017d0f88b2608d5effd052cd13a9a9b92024b0387165c6ea"
+    },
+    {
+      "path": "app/agent/grounding.py",
+      "sha256": "ba6b5bce924647ec192453eda4265bfcd62e40d920f0605a98323fc42fd9496e"
+    },
+    {
+      "path": "app/agent/openai_provider.py",
+      "sha256": "167a5e383d140cdc1266336e3793b808c6e8d109c48f2a78ab85b1fc079d16be"
+    },
+    {
+      "path": "app/agent/persistence.py",
+      "sha256": "9a177a7345c8246557987642f383d64ff8d1e4416ea924e1620fe2f1cebc4631"
+    },
+    {
+      "path": "app/agent/runtime.py",
+      "sha256": "7807932ba955531503aec09ad3269a518ccb3b45b025bcd65977e6ee66b6783f"
+    },
+    {
+      "path": "app/business_time.py",
+      "sha256": "30367db9b895eb4cd203d9f246b9c753d39ac7fcd4806d49a2d15c12b7cf7ab2"
+    },
+    {
+      "path": "app/database.py",
+      "sha256": "17cbcce4927d58924e6adade47aa05be2b4641584cf37fa14b46447da840a7e3"
+    },
+    {
+      "path": "app/evaluation/__init__.py",
+      "sha256": "c6feae49c2f35d5749b22e205814f298106c43ab9c18692fc511aa3abea6065a"
+    },
+    {
+      "path": "app/evaluation/agent_tasks.py",
+      "sha256": "a613930f4c4add8ed95bde0ac445c00cb9007633212dfa768249ec85ce786a3e"
+    },
+    {
+      "path": "app/evaluation/agentic_policy_retrieval.py",
+      "sha256": "4c020431068506734060d8712f7e8d6983d78c3950c04c8db05d5d17f3b67f8a"
+    },
+    {
+      "path": "app/evaluation/policy_retrieval.py",
+      "sha256": "be901231a06f94b066220455005ac3ce67ed3b20064673f8a5257d1795701693"
+    },
+    {
+      "path": "app/evaluation/text_to_sql.py",
+      "sha256": "3f7cc1c41e3695ff746a67bcb2928c7354c076c5d9a84925b71d2a7a60bf5457"
+    },
+    {
+      "path": "app/evaluation/text_to_sql_e2.py",
+      "sha256": "d2051be5ddd55754137b3950a7f62c1e6852c28bbf592745222a8b2014610810"
+    },
+    {
+      "path": "app/evaluation/v2_4_joint_regression.py",
+      "sha256": "1341c56bc0ccade4ff44eedf64798a257b51a4aaefcdc6f473d8b7e999145f02"
+    },
+    {
+      "path": "app/evaluation/v2_5_joint_regression.py",
+      "sha256": "111b170fedd1269f734e2036008f59f6c057e55ed1f5e9340bdb9403f06dac50"
+    },
+    {
+      "path": "app/evaluation/v2_7_audit.py",
+      "sha256": "fe78c5e988d1599a633f53e44251ebb0978ec71d689742bb0d3fa19e0b83802a"
+    },
+    {
+      "path": "app/evaluation/v2_7_large_holdout.py",
+      "sha256": "8df2108ed8a5aff8354edce4af3fd0faa30ca52966881a885f79c40c09f23286"
+    },
+    {
+      "path": "app/generation/__init__.py",
+      "sha256": "c5d9fe47d7c06d1f8c5c55397f235399e17be3c0d1e1630bbf1328cfe81fbfba"
+    },
+    {
+      "path": "app/generation/openai_provider.py",
+      "sha256": "bdd117e46647cc30d5704cf282f8da3b04151206fe15421972e9d1acd7f3bb33"
+    },
+    {
+      "path": "app/main.py",
+      "sha256": "fa49b3b3c23711ca494d74e11eac025ac82c46d69bd507b34194f3c59b2053e8"
+    },
+    {
+      "path": "app/rag/__init__.py",
+      "sha256": "3f9dadc1d7b012c459fa50e923113f33e9bf4f9132e631328ecbadcdb04d4568"
+    },
+    {
+      "path": "app/rag/agentic_policy_retrieval.py",
+      "sha256": "81e719cdf486ecd92bd9bfb1928a55af7a922964ea2ec17ce91e4993b1320146"
+    },
+    {
+      "path": "app/rag/policy_answering.py",
+      "sha256": "81aedf39494814d23a4ad7fe175be3277f293d11c6b46809963b8837e7fe4b8a"
+    },
+    {
+      "path": "app/repositories/__init__.py",
+      "sha256": "4a51579430a64fa757b2f4aea27fde3b65c810a682fd05505ea51d26a6fc855b"
+    },
+    {
+      "path": "app/repositories/agent_runs.py",
+      "sha256": "220524b55b395433d5a5e91bc089b93ef76002b30146d8ae85cb56acc6322371"
+    },
+    {
+      "path": "app/repositories/product_operations.py",
+      "sha256": "8e1c6402c44f263726676dd1edaa67c981a6e8b0c93c144f144bdf06055d215d"
+    },
+    {
+      "path": "app/repositories/products.py",
+      "sha256": "989b6904d8485c2e436624b18cec9f76883ed3690dde80ff46b2f5f5b97d30f0"
+    },
+    {
+      "path": "app/repositories/text_to_sql_traces.py",
+      "sha256": "9252319b31bb0825a4c97f77912435a2cbd75c0c778f40ca1596bd761186fe26"
+    },
+    {
+      "path": "app/retrieval/__init__.py",
+      "sha256": "cd813acbd141e5eac23c2cebd4307ad9bc14d7b6d704ddeef1ee6b22b2a7ddd8"
+    },
+    {
+      "path": "app/retrieval/bm25_index.py",
+      "sha256": "43c962b2c039889b4afb9dd2de9575f46760f66c4b47a42d16cc73012a51daa5"
+    },
+    {
+      "path": "app/retrieval/embeddings.py",
+      "sha256": "ea1bf0b91e81e4f2e2c380904035f0778a5482e8681b62708669548f7ac87246"
+    },
+    {
+      "path": "app/retrieval/hybrid_index.py",
+      "sha256": "e699eb585a7711278687e186dcaa8e18be2bdd1ac2c84d9bed5874873abb77ea"
+    },
+    {
+      "path": "app/retrieval/policy_backend.py",
+      "sha256": "a90a788ccbd5f6c308a554499cc98adee378abc4c9eed808ebfa32e099c86d93"
+    },
+    {
+      "path": "app/retrieval/policy_documents.py",
+      "sha256": "3dff153c87339a26bbd6177ff252e0a34dd7aaa8a714f630d413b7fc92097f21"
+    },
+    {
+      "path": "app/retrieval/reranked_index.py",
+      "sha256": "3d4dfb9942dd114ec0af73544f127606f9a149c2dc5e5b9982f32efcb297d070"
+    },
+    {
+      "path": "app/retrieval/reranker.py",
+      "sha256": "aa6daede302afe47286b51de8f17534a682c154850dfe373e2f88821fff0864a"
+    },
+    {
+      "path": "app/retrieval/vector_index.py",
+      "sha256": "332bb3fff393a6360c03e5daf80b85145e1ba4acece8e4b5754d750334e569a2"
+    },
+    {
+      "path": "app/text_to_sql/__init__.py",
+      "sha256": "8db206f880c5e31b7e2a44de21b6083996d55f0f9fa59029f264839cf7534883"
+    },
+    {
+      "path": "app/text_to_sql/allowed_schema.py",
+      "sha256": "d3bd7eb55fd1bd2644c31641be6b81f18be17491882478e30f2433f8548b8092"
+    },
+    {
+      "path": "app/text_to_sql/executor.py",
+      "sha256": "c05a7588a0982d92b8db16ef186842f1b085ad88f9230efcefe7a1b0fab08827"
+    },
+    {
+      "path": "app/text_to_sql/generation.py",
+      "sha256": "923242b6b51a080643de9f5fc6ad345f7beebda2731df1c75c958daa7a1bb0f6"
+    },
+    {
+      "path": "app/text_to_sql/schema_context.py",
+      "sha256": "7c58fd1fb8a9a9712cc3c697139d151195b44c3b73ed0a8d8511deb3b0b58552"
+    },
+    {
+      "path": "app/text_to_sql/service.py",
+      "sha256": "34d654c66694ca4afe4eb533e2a572e08de076192ab9f53f427345d85ccde8bc"
+    },
+    {
+      "path": "app/text_to_sql/tracing.py",
+      "sha256": "56bca68e5fd902273ba07e1e2463ee28feb1fabfa5552bd73eced03cdc836789"
+    },
+    {
+      "path": "app/text_to_sql/validator.py",
+      "sha256": "df302786efa67eeb2944aa1ba6fd9a892397d7666db172edd0cfc78e73de9eb0"
+    },
+    {
+      "path": "app/tools/__init__.py",
+      "sha256": "45fde54c3e43da0c68e4ed95329521dd49c5de4b941350cac058196cdefcea95"
+    },
+    {
+      "path": "app/tools/agentic_policy_search.py",
+      "sha256": "8a06db92e4fe7cbf5952f53a2b74bb727cbcf242085e5cf99c4800dbe17f27af"
+    },
+    {
+      "path": "app/tools/base.py",
+      "sha256": "ea812b9ac56d1ad3c26acf4b33b0ac720c753e61a7ba531913c6c10f9b1710c4"
+    },
+    {
+      "path": "app/tools/executor.py",
+      "sha256": "e0ab97f325a90c424235d89ccc48f30f91cafd91c7f45b49a745a80f4f8960d8"
+    },
+    {
+      "path": "app/tools/policy_search.py",
+      "sha256": "8f73352da3b75334a054312c2dbc13a07a7d56b19b351e17f5f42514680c4142"
+    },
+    {
+      "path": "app/tools/product_operations.py",
+      "sha256": "aae055ecc374a79a59de270f3ce6868b7e79363f0534793b659f7b1ac9f75f1c"
+    },
+    {
+      "path": "app/tools/product_risk.py",
+      "sha256": "e9a05b3afb2934bea5d7007099b8a5b8d997bbc29235ca1188e9babfc2ff94eb"
+    },
+    {
+      "path": "app/tools/registry.py",
+      "sha256": "902f47491a22ad47a747a547d0f85528f49b103734e70107933752ccd2dc6a4c"
+    },
+    {
+      "path": "app/tools/safe_text_to_sql.py",
+      "sha256": "cd6a4dad2ad3a6c4efe37cf82b60cda6f7fcc44d91d6a9c1237a5c180de38983"
+    },
+    {
+      "path": "compose.yaml",
+      "sha256": "37478c5e50c91fc24a3632d74666567f745ede311e15f07993d6f22d4d724f33"
+    },
+    {
+      "path": "data/evaluation/agent_task_cases.json",
+      "sha256": "f358a008e4ee49de9c7b18dedbca67b329e1e4d3b9334327da3ab1a4cb12bcab"
+    },
+    {
+      "path": "data/evaluation/agent_task_cases_v2.json",
+      "sha256": "2455db14b3ef62c3a4f4528b0cc2325c1f4a68c5097e6a684ebfd1bb7b54fb77"
+    },
+    {
+      "path": "data/evaluation/policy_rag_holdout_v2_7_cases.json",
+      "sha256": "3207bd9a558a2b8f767d488d0e6a93d7b441579058283419cfb1f7e319b32943"
+    },
+    {
+      "path": "data/evaluation/policy_rag_holdout_v2_7_golden.json",
+      "sha256": "d16c158ed9cc1ae9b28c029914722844f0c163c55074ace327ed26ddd58e2e05"
+    },
+    {
+      "path": "data/evaluation/policy_retrieval_cases.json",
+      "sha256": "78315c7afb882bff307bbee6ffaedf3f14ff33091016dd084c13d49cbd9db4d0"
+    },
+    {
+      "path": "data/evaluation/policy_retrieval_cases_v2_4.json",
+      "sha256": "276774f8f8fca60445fb138d9409cde35ce5717c0d830b6524713a0eb15a0456"
+    },
+    {
+      "path": "data/evaluation/policy_retrieval_holdout_v2_6.json",
+      "sha256": "d06e5208fc7b6600637a25a4c2740738415cba4f07019c16af20bbe309d71fd0"
+    },
+    {
+      "path": "data/evaluation/product_operations_truth_cases.json",
+      "sha256": "8e249b95e06c12b947687b6b61604189937e6598698fb30e7663c5fa9b6d208a"
+    },
+    {
+      "path": "data/evaluation/reports/agentic_policy_vector_v2_6_holdout_first_run_2026-09-13.json",
+      "sha256": "9ad0c7488fcce2ae60b02af0fab4dc488276b588b0232535ee8f4e560a727b16"
+    },
+    {
+      "path": "data/evaluation/reports/text_to_sql_v2_6_holdout_first_run_2026-09-13.json",
+      "sha256": "cca448e1e1d7a27bdad88222cbc8211151d6e909680cbd905cea565e018aee16"
+    },
+    {
+      "path": "data/evaluation/text_to_sql_e1_truth.json",
+      "sha256": "a508cb86dabb0689686be9dc3191ba952e9cd8f45e331dcde31119693707f023"
+    },
+    {
+      "path": "data/evaluation/text_to_sql_e2_cases.json",
+      "sha256": "ca324b337c6c2b5804b95bfc872b0596dba4d5cca82d97dcdbd6c8650d7724ce"
+    },
+    {
+      "path": "data/evaluation/text_to_sql_holdout_cases_v2_6.json",
+      "sha256": "fd4e39c6133f8c4b14a5d8cb22dbe9206f9d4a6b290bf3111a48f19f7974b3e9"
+    },
+    {
+      "path": "data/evaluation/text_to_sql_holdout_truth_v2_6.json",
+      "sha256": "b6880c52920e7c0720177df47cd961693d68ccbcf98460854863e7c85dacce44"
+    },
+    {
+      "path": "data/evaluation/text_to_sql_holdout_v2_7_cases.json",
+      "sha256": "24d1eecd6715ca94d86bd5b27e7448d27f49695c70e593b4da9d95ea20f1bbf0"
+    },
+    {
+      "path": "data/evaluation/text_to_sql_holdout_v2_7_golden.json",
+      "sha256": "96867fb587c2f980d15ba120c3fb5710abd859ab56b4ca5bb71f846f11e1f020"
+    },
+    {
+      "path": "data/evaluation/text_to_sql_security_cases.json",
+      "sha256": "3f844826df11532bcae616b46bcbf7457c9ab572a581baf886d5c1e8327219c7"
+    },
+    {
+      "path": "data/evaluation/v2_6_holdout_manifest.json",
+      "sha256": "74010c9091e10eebc350f4ca4e710d2fff28922480dee999c195ffc13d1339ad"
+    },
+    {
+      "path": "data/evaluation/v2_7_database_snapshot.json",
+      "sha256": "f878dd38411f5be9932a13ad103d980c3ee7bb9aae9560a7fbe8fb39f4ffa042"
+    },
+    {
+      "path": "data/policies/v2_4",
+      "sha256": "d8d15aa57fd0e3cd70aafaab6c2a1cbe46424a8d0ae7f8496a78f36552ffcc28"
+    },
+    {
+      "path": "docs/V2_7_LARGE_HOLDOUT_REPORT_TEMPLATE.zh-CN.md",
+      "sha256": "2997650dca6e2c4424b3598273ec9ab57d874a6f95a62d1e65e940b87ed34982"
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "7f25f2d32eca18903c59f080646f76b00f61288bae3f6b12bfadd9941f8b5f1e"
+    },
+    {
+      "path": "scripts/evaluate_v2_7_large_holdout.py",
+      "sha256": "742cc0d8f4ba0ff13ef8c99d0816841d1efd290610c332bf82479dad65a42844"
+    },
+    {
+      "path": "scripts/freeze_v2_7_evaluation.py",
+      "sha256": "56129faa4b56363f0515fb5c5572b3a1b9fa6331d99de6ede8d64ec9191f0cd2"
+    },
+    {
+      "path": "scripts/review_v2_7_semantics.py",
+      "sha256": "767b691d7d281026c1e4bcd102f9425cd268cb5ac04126fc7cac63e8914dae8a"
+    },
+    {
+      "path": "sql/001_init_schema.sql",
+      "sha256": "4459ab914f10898abd3b67a9cfaff74141b9aa23eb2936cff31494fe27d9507a"
+    },
+    {
+      "path": "sql/002_seed_data.sql",
+      "sha256": "b8aa4f4ff0429151a5ec83efc62624b8b869cfddeac09700aaaeec96846a57a5"
+    },
+    {
+      "path": "sql/003_agent_run_tracing.sql",
+      "sha256": "fa92f6429ab521793a798459f3498a4cce027a01551d1940efe5fcb76a5bec7c"
+    },
+    {
+      "path": "sql/004_v2_operations_seed.sql",
+      "sha256": "e3c9a12156c87c62ef78791c13e8bab357bce8aa1d66b9552ffeccf08f2082a5"
+    },
+    {
+      "path": "sql/005_v2_5_text_to_sql_security.sql",
+      "sha256": "79942da7b6d59e0520c844a75734897d90c1643eca18745bf310079b169ab3f3"
+    },
+    {
+      "path": "sql/006_v2_5_text_to_sql_tracing.sql",
+      "sha256": "e8e6b0b7e0835eb7a6483ea690b724a8bc498511d5a9761dea2f99fa2a371475"
+    }
+  ],
+  "historical_v2_6_preservation": {
+    "manifest_path": "data/evaluation/v2_6_holdout_manifest.json",
+    "manifest_sha256": "74010c9091e10eebc350f4ca4e710d2fff28922480dee999c195ffc13d1339ad",
+    "must_remain_unmodified": true
+  },
+  "environment": {
+    "python": "3.12.14",
+    "packages": {
+      "annotated-doc": "0.0.5",
+      "annotated-types": "0.8.0",
+      "anyio": "4.15.1",
+      "certifi": "2026.7.22",
+      "charset-normalizer": "3.5.1",
+      "click": "8.5.0",
+      "distro": "1.9.0",
+      "fastapi": "0.139.2",
+      "fastembed": "0.8.0",
+      "filelock": "3.32.6",
+      "flatbuffers": "25.12.19",
+      "fsspec": "2026.7.0",
+      "greenlet": "3.5.5",
+      "h11": "0.16.0",
+      "hf-xet": "1.6.0",
+      "httpcore": "1.0.9",
+      "httptools": "0.8.0",
+      "httpx": "0.28.1",
+      "huggingface-hub": "1.31.0",
+      "idna": "3.19",
+      "iniconfig": "2.3.0",
+      "jiter": "0.17.0",
+      "loguru": "0.7.3",
+      "mmh3": "5.3.0",
+      "numpy": "2.5.3",
+      "onnxruntime": "1.30.0",
+      "openai": "2.52.0",
+      "packaging": "26.3",
+      "pillow": "12.3.0",
+      "pip": "26.2.1",
+      "pluggy": "1.6.0",
+      "protobuf": "7.36.1",
+      "psycopg": "3.3.4",
+      "psycopg-binary": "3.3.4",
+      "py-rust-stemmers": "0.1.8",
+      "pydantic": "2.13.4",
+      "pydantic-core": "2.46.4",
+      "pygments": "2.21.0",
+      "pytest": "9.1.1",
+      "python-dotenv": "1.2.2",
+      "pyyaml": "6.0.3",
+      "requests": "2.34.2",
+      "sniffio": "1.3.1",
+      "sqlalchemy": "2.0.51",
+      "sqlglot": "30.14.0",
+      "starlette": "1.6.0",
+      "tokenizers": "0.23.2",
+      "tqdm": "4.70.1",
+      "typing-extensions": "4.16.0",
+      "typing-inspection": "0.4.4",
+      "urllib3": "2.7.0",
+      "uvicorn": "0.51.0",
+      "uvloop": "0.22.1",
+      "watchfiles": "1.2.0",
+      "websockets": "17.1"
+    }
+  }
+}

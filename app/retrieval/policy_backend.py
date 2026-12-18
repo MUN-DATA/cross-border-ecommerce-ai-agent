@@ -9,7 +9,10 @@ from app.retrieval.policy_documents import (
     chunk_policy_documents,
     load_policy_documents,
 )
-from app.retrieval.reranked_index import RerankedPolicyIndex
+from app.retrieval.reranked_index import (
+    DEFAULT_RERANK_TOP_N,
+    RerankedPolicyIndex,
+)
 from app.retrieval.reranker import (
     FastEmbedCrossEncoderReranker,
     PolicyReranker,
@@ -146,7 +149,7 @@ class LazyRerankedHybridPolicySearchBackend:
         ] = FastEmbedCrossEncoderReranker,
         candidate_k: int = 10,
         rrf_k: int = 60,
-        rerank_top_n: int = 10,
+        rerank_top_n: int = DEFAULT_RERANK_TOP_N,
     ) -> None:
         self._policy_path = policy_path
         self._embedding_provider_factory = embedding_provider_factory

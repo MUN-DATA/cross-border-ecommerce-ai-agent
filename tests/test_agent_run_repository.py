@@ -1,5 +1,6 @@
 from contextlib import AbstractContextManager
 from datetime import datetime, timezone
+import json
 from typing import Any
 
 import pytest
@@ -138,6 +139,42 @@ def test_agent_run_repository_saves_run_steps_and_attempts() -> None:
     assert first_attempt_parameters["error_code"] == "retrieval_unavailable"
     assert calls[3][1]["attempt_number"] == 2
     assert calls[4][1]["step_number"] == 2
+
+
+def test_agent_run_repository_keeps_nested_agentic_retrieval_trace() -> None:
+    engine = RecordingEngine()
+    state = build_finished_state()
+    state.trace_steps[0].tool_name = "search_policy_agentic"
+    state.trace_steps[0].result = {
+        "status": "sufficient",
+        "retrieval_count": 2,
+        "rewrite_count": 1,
+        "trace": [
+            {
+                "round_number": 1,
+                "query": "退款政策",
+                "retrieved_chunk_ids": ["policy#general"],
+                "assessment": {"decision": "rewrite"},
+            },
+            {
+                "round_number": 2,
+                "query": "质量退款申请条件",
+                "retrieved_chunk_ids": ["policy#quality"],
+                "assessment": {"decision": "answer"},
+            },
+        ],
+    }
+
+    AgentRunRepository(engine).save(state)  # type: ignore[arg-type]
+
+    persisted_result = json.loads(engine.connection.calls[1][1]["result"])
+    assert persisted_result["retrieval_count"] == 2
+    assert persisted_result["trace"][0]["assessment"]["decision"] == (
+        "rewrite"
+    )
+    assert persisted_result["trace"][1]["assessment"]["decision"] == (
+        "answer"
+    )
 
 
 def test_agent_run_repository_rejects_non_terminal_state_before_transaction() -> None:

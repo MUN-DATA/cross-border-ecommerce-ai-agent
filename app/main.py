@@ -1,4 +1,5 @@
 from decimal import Decimal
+import os
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Path, Response, status
@@ -14,22 +15,36 @@ from app.agent.contracts import (
 )
 from app.agent.openai_provider import OpenAIAgentDecisionProvider
 from app.agent.runtime import AgentRuntime
-from app.database import check_database_connection, engine
+from app.database import (
+    check_database_connection,
+    create_text_to_sql_engine,
+    engine,
+)
 from app.generation.openai_provider import OpenAIResponsesProvider
 from app.rag.policy_answering import (
     PolicyRAGRequest,
     PolicyRAGResult,
     PolicyRAGService,
 )
+from app.rag.agentic_policy_retrieval import (
+    BoundedAgenticPolicyRetriever,
+    GenerationPolicyEvidenceAssessmentProvider,
+)
 from app.repositories.agent_runs import AgentRunRepository
 from app.repositories.products import fetch_active_products
+from app.repositories.text_to_sql_traces import TextToSQLTraceRepository
 from app.retrieval.policy_backend import LazyPolicySearchBackend
 from app.tools.base import ToolDefinition
+from app.tools.agentic_policy_search import AgenticPolicySearchTool
 from app.tools.executor import ToolExecutor
 from app.tools.policy_search import PolicySearchTool
 from app.tools.product_operations import ProductOperationsTool
 from app.tools.product_risk import ProductRiskTool, ProductRiskToolResult
 from app.tools.registry import ToolRegistry
+from app.tools.safe_text_to_sql import SafeTextToSQLTool
+from app.text_to_sql.executor import SafeSQLExecutor
+from app.text_to_sql.generation import GenerationSQLCandidateProvider
+from app.text_to_sql.service import SafeTextToSQLService
 
 
 app = FastAPI(
@@ -47,6 +62,26 @@ tool_registry = ToolRegistry()
 tool_registry.register(product_risk_tool)
 tool_registry.register(product_operations_tool)
 tool_registry.register(policy_search_tool)
+agentic_policy_retriever = BoundedAgenticPolicyRetriever(
+    tool_registry,
+    GenerationPolicyEvidenceAssessmentProvider(OpenAIResponsesProvider()),
+)
+agentic_policy_search_tool = AgenticPolicySearchTool(
+    agentic_policy_retriever
+)
+tool_registry.register(agentic_policy_search_tool)
+text_to_sql_database_url = os.getenv("TEXT_TO_SQL_DATABASE_URL")
+safe_text_to_sql_service = (
+    SafeTextToSQLService(
+        GenerationSQLCandidateProvider(OpenAIResponsesProvider()),
+        SafeSQLExecutor(create_text_to_sql_engine(text_to_sql_database_url)),
+        TextToSQLTraceRepository(engine),
+    )
+    if text_to_sql_database_url
+    else None
+)
+safe_text_to_sql_tool = SafeTextToSQLTool(safe_text_to_sql_service)
+tool_registry.register(safe_text_to_sql_tool)
 policy_rag_service = PolicyRAGService(
     tool_registry,
     OpenAIResponsesProvider(),

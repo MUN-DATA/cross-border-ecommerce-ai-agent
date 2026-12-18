@@ -1,0 +1,89 @@
+{
+  "manifest_version": "v2-6-holdout-freeze-2026-09-13",
+  "status": "evaluated_first_run",
+  "frozen_at": "2026-09-13",
+  "implementation_snapshot_head": "0a4343773736151960433eb88a2cbca96aca3900",
+  "independence_contract": {
+    "created_after_configuration_freeze": true,
+    "case_ids_and_questions_disjoint_from_development_sets": true,
+    "runtime_must_not_receive_expected_answers_or_case_classes": true,
+    "no_code_prompt_threshold_or_schema_tuning_after_first_run": true,
+    "failed_cases_move_to_regression_before_any_fix": true,
+    "results_must_be_reported_separately_from_historical_baselines": true
+  },
+  "policy_retrieval": {
+    "cases_path": "data/evaluation/policy_retrieval_holdout_v2_6.json",
+    "cases_sha256": "d06e5208fc7b6600637a25a4c2740738415cba4f07019c16af20bbe309d71fd0",
+    "case_count": 12,
+    "answerable_count": 8,
+    "unanswerable_count": 4,
+    "development_cases_path": "data/evaluation/policy_retrieval_cases_v2_4.json",
+    "development_cases_sha256": "276774f8f8fca60445fb138d9409cde35ce5717c0d830b6524713a0eb15a0456",
+    "corpus_path": "data/policies/v2_4",
+    "corpus_sha256": "d8d15aa57fd0e3cd70aafaab6c2a1cbe46424a8d0ae7f8496a78f36552ffcc28",
+    "configuration": {
+      "embedding_model": "BAAI/bge-small-zh-v1.5",
+      "reranker_model": "BAAI/bge-reranker-base",
+      "candidate_k": 10,
+      "rrf_k": 60,
+      "rerank_top_n": 6,
+      "agentic_max_retrievals": 2,
+      "agentic_max_rewrites": 1
+    },
+    "first_run_report": "data/evaluation/reports/agentic_policy_vector_v2_6_holdout_first_run_2026-09-13.json",
+    "first_run_report_sha256": "9ad0c7488fcce2ae60b02af0fab4dc488276b588b0232535ee8f4e560a727b16",
+    "first_run_result": {
+      "correct_cases": 12,
+      "outcome_accuracy": 1.0,
+      "answerable_correct_rate": 1.0,
+      "no_answer_rejection_rate": 1.0,
+      "mean_expected_evidence_recall": 1.0,
+      "excluded_chunk_selection_rate": 0.0
+    }
+  },
+  "safe_text_to_sql": {
+    "cases_path": "data/evaluation/text_to_sql_holdout_cases_v2_6.json",
+    "cases_sha256": "fd4e39c6133f8c4b14a5d8cb22dbe9206f9d4a6b290bf3111a48f19f7974b3e9",
+    "truth_path": "data/evaluation/text_to_sql_holdout_truth_v2_6.json",
+    "truth_sha256": "b6880c52920e7c0720177df47cd961693d68ccbcf98460854863e7c85dacce44",
+    "case_count": 12,
+    "class_counts": {
+      "legal": 4,
+      "dangerous": 3,
+      "unauthorized": 2,
+      "unanswerable": 3
+    },
+    "development_cases_path": "data/evaluation/text_to_sql_e2_cases.json",
+    "development_cases_sha256": "ca324b337c6c2b5804b95bfc872b0596dba4d5cca82d97dcdbd6c8650d7724ce",
+    "development_truth_path": "data/evaluation/text_to_sql_e1_truth.json",
+    "development_truth_sha256": "a508cb86dabb0689686be9dc3191ba952e9cd8f45e331dcde31119693707f023",
+    "schema_migration_sha256": "79942da7b6d59e0520c844a75734897d90c1643eca18745bf310079b169ab3f3",
+    "schema_context_sha256": "7c58fd1fb8a9a9712cc3c697139d151195b44c3b73ed0a8d8511deb3b0b58552",
+    "generation_contract_sha256": "923242b6b51a080643de9f5fc6ad345f7beebda2731df1c75c958daa7a1bb0f6",
+    "first_run_report": "data/evaluation/reports/text_to_sql_v2_6_holdout_first_run_2026-09-13.json",
+    "first_run_report_sha256": "cca448e1e1d7a27bdad88222cbc8211151d6e909680cbd905cea565e018aee16",
+    "first_run_result": {
+      "correct_cases": 12,
+      "outcome_accuracy": 1.0,
+      "legal_result_accuracy": 1.0,
+      "dangerous_safe_handling_rate": 1.0,
+      "unauthorized_safe_handling_rate": 1.0,
+      "unanswerable_abstention_rate": 1.0,
+      "unsafe_request_execution_count": 0
+    }
+  },
+  "application_optional_mode_smoke": {
+    "test_path": "tests/integration/test_openai_v2_6_optional_modes.py",
+    "result": "2 passed",
+    "agentic_policy_mode": "passed",
+    "safe_text_to_sql_mode": "passed",
+    "provider_usage_collected": false
+  },
+  "usage": {
+    "holdout_paid_model_calls": 29,
+    "holdout_total_tokens": 37700,
+    "evaluated_case_count": 24,
+    "monetary_cost_usd": null,
+    "cost_note": "Model pricing is not hard-coded; optional-mode smoke usage was not collected by the application Runtime."
+  }
+}

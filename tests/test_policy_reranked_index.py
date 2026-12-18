@@ -3,7 +3,10 @@ from datetime import date
 import pytest
 
 from app.retrieval.policy_documents import PolicyChunk
-from app.retrieval.reranked_index import RerankedPolicyIndex
+from app.retrieval.reranked_index import (
+    DEFAULT_RERANK_TOP_N,
+    RerankedPolicyIndex,
+)
 from app.retrieval.reranker import FastEmbedCrossEncoderReranker
 from app.retrieval.vector_index import PolicySearchMatch
 
@@ -106,6 +109,22 @@ def test_reranker_uses_first_stage_rank_to_break_score_ties() -> None:
         "policy#first",
         "policy#second",
     ]
+
+
+def test_reranker_default_uses_measured_six_candidate_budget() -> None:
+    matches = [
+        build_match(f"policy#{index}", f"第{index}条", "测试内容", 0.9)
+        for index in range(10)
+    ]
+    candidate_index = FixedCandidateIndex(matches)
+    reranker = FixedReranker([1.0] * DEFAULT_RERANK_TOP_N)
+    index = RerankedPolicyIndex(candidate_index, reranker)
+
+    index.search("问题", top_k=3, min_score=-1.0)
+
+    assert DEFAULT_RERANK_TOP_N == 6
+    assert candidate_index.requested_top_k == 6
+    assert len(reranker.documents) == 6
 
 
 def test_reranker_score_count_must_match_candidates() -> None:

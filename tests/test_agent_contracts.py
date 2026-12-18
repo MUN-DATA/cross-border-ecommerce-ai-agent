@@ -14,6 +14,34 @@ def test_agent_request_strips_query_whitespace() -> None:
     request = AgentRequest(query="  分析 SKU-001 的退款风险  ")
 
     assert request.query == "分析 SKU-001 的退款风险"
+    assert request.policy_retrieval_mode == "standard"
+    assert request.enable_safe_text_to_sql is False
+
+
+def test_agent_request_accepts_explicit_agentic_policy_mode() -> None:
+    request = AgentRequest(
+        query="分析 SKU-001 的退款风险",
+        policy_retrieval_mode="agentic",
+    )
+
+    assert request.policy_retrieval_mode == "agentic"
+
+
+def test_agent_request_rejects_unknown_policy_mode() -> None:
+    with pytest.raises(ValidationError):
+        AgentRequest(
+            query="分析 SKU-001 的退款风险",
+            policy_retrieval_mode="unbounded",
+        )
+
+
+def test_agent_request_accepts_explicit_safe_text_to_sql_enablement() -> None:
+    request = AgentRequest(
+        query="执行长尾分析",
+        enable_safe_text_to_sql=True,
+    )
+
+    assert request.enable_safe_text_to_sql is True
 
 
 def test_agent_request_rejects_unknown_fields() -> None:

@@ -1,0 +1,63 @@
+{
+  "experiment_name": "policy-reranker-v2-6-candidate-reduction",
+  "evaluated_at": "2026-09-13",
+  "status": "verified_local_fixed_dataset",
+  "hypothesis": "Reducing only the Cross-Encoder rerank candidate count from 10 to 6 lowers warm latency without degrading fixed-set ranking quality.",
+  "fixed_inputs": {
+    "case_dataset": "data/evaluation/policy_retrieval_cases_v2_4.json",
+    "case_dataset_sha256": "276774f8f8fca60445fb138d9409cde35ce5717c0d830b6524713a0eb15a0456",
+    "policy_corpus": "data/policies/v2_4",
+    "policy_corpus_sha256": "d8d15aa57fd0e3cd70aafaab6c2a1cbe46424a8d0ae7f8496a78f36552ffcc28",
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "reranker_model": "BAAI/bge-reranker-base",
+    "top_k_values": [1, 3, 5],
+    "threshold_min_score": 0.64,
+    "candidate_k": 10,
+    "rrf_k": 60
+  },
+  "baseline": {
+    "rerank_top_n": 10,
+    "runs": [
+      {"warm_mean_ms": 347.7766773839323, "warm_p50_ms": 347.96212502988055, "warm_p95_ms": 477.18920902116224, "cold_start_ms": 447877.6907080319},
+      {"warm_mean_ms": 328.2757278511974, "warm_p50_ms": 325.4563750233501, "warm_p95_ms": 437.35379102872685, "cold_start_ms": 3484.644749958534},
+      {"warm_mean_ms": 310.2583652151689, "warm_p50_ms": 327.8864589519799, "warm_p95_ms": 398.6931249964982, "cold_start_ms": 2905.8690409874544}
+    ],
+    "median": {"warm_mean_ms": 328.2757278511974, "warm_p50_ms": 327.8864589519799, "warm_p95_ms": 437.35379102872685},
+    "quality": {"recall_at_1": 0.925, "recall_at_3": 1.0, "recall_at_5": 1.0, "mrr_at_5": 1.0, "ndcg_at_5": 0.9959860394574094, "excluded_chunk_violation_rate": 0.5}
+  },
+  "candidate": {
+    "rerank_top_n": 6,
+    "runs": [
+      {"warm_mean_ms": 194.54436518742327, "warm_p50_ms": 212.0524580241181, "warm_p95_ms": 249.7798329568468, "cold_start_ms": 3518.58670799993},
+      {"warm_mean_ms": 228.38524466212047, "warm_p50_ms": 220.12520901625976, "warm_p95_ms": 304.6009170357138, "cold_start_ms": 3756.0486249858513},
+      {"warm_mean_ms": 220.32758059906476, "warm_p50_ms": 218.806000018958, "warm_p95_ms": 263.1891669589095, "cold_start_ms": 2951.8744169618003}
+    ],
+    "median": {"warm_mean_ms": 220.32758059906476, "warm_p50_ms": 218.806000018958, "warm_p95_ms": 263.1891669589095},
+    "quality": {"recall_at_1": 0.925, "recall_at_3": 1.0, "recall_at_5": 1.0, "mrr_at_5": 1.0, "ndcg_at_5": 0.9959860394574094, "excluded_chunk_violation_rate": 0.4166666666666667}
+  },
+  "comparison": {
+    "warm_mean_reduction_percent": 32.88337762853548,
+    "warm_p50_reduction_percent": 33.2677535027444,
+    "warm_p95_reduction_percent": 39.82236524351464,
+    "ranking_quality_unchanged": true,
+    "excluded_chunk_violation_not_worse": true,
+    "cold_start_improvement_demonstrated": false
+  },
+  "decision": {
+    "selected_rerank_top_n": 6,
+    "adopted_as_shared_default": true,
+    "gates": {
+      "recall_at_3_not_lower": true,
+      "mrr_not_lower": true,
+      "ndcg_at_5_not_lower": true,
+      "warm_p95_lower": true
+    }
+  },
+  "usage": {"paid_model_calls": 0, "api_cost": 0},
+  "boundaries": [
+    "Fixed synthetic corpus and development cases only; this is not the independent holdout result.",
+    "Three local single-process repetitions are not production load testing.",
+    "The first baseline cold start includes an open-model download and is excluded from cold-start comparison.",
+    "Cached cold starts were approximately 2.9 to 3.8 seconds; no cold-start improvement is claimed."
+  ]
+}

@@ -2,7 +2,7 @@
 
 > 用途：理解项目中各技术的边界和关系  
 > 原则：先理解数据流，再学习框架 API  
-> 最后更新：2026-08-20
+> 最后更新：2026-09-13
 
 ## 1. 最小技术地图
 
@@ -94,7 +94,8 @@ Cross-Encoder对RRF Top-10候选重排，改善了正确证据Top-1、MRR和nDCG
 Top-5排除证据污染反弹与约45倍热P95开销；因此Reranker只保留为可切换评估策略，
 不能当作无答案判断器。V2-4D已增加独立的有界检索控制器、结构化证据判断、选择性跨轮
 证据携带和有界无效JSON恢复，并在固定24题合成集上完成真实判断模型评估；尚未接入
-默认应用，pgvector和更完整的应用级Agentic RAG仍属于后续能力。
+默认路径；V2-6A已增加显式可选应用模式，pgvector和更完整的生产级Agentic RAG仍属于
+后续能力。
 
 ### Agentic RAG
 
@@ -103,9 +104,11 @@ Top-5排除证据污染反弹与约45倍热P95开销；因此Reranker只保留�
 当前V2-4D控制器把一次证据判断限制为三个动作：`answer`表示证据直接且完整支持问题，
 并必须列出本轮真实返回的支持Chunk；`rewrite`表示证据不足但一次更聚焦的查询可能补齐；
 `abstain`表示应停止并拒答。默认最多检索两次、改写一次，第二轮仍不足必须拒答。这个
-最终固定集真实运行24/24通过，但完整集只运行一轮，且当前仍未接入默认API或持久化
-Trace。因此只能表述为“有限Agentic政策检索已在固定合成集边界内Verified”，不能称
-完整应用级Agentic RAG或生产质量已经验证。
+最终固定集真实运行24/24通过，但完整集只运行一轮。V2-6A将它封装为显式可选复合Tool：
+`policy_retrieval_mode=agentic`时，Runtime以一个Agent Step调用控制器，逐轮Trace随
+Step结果进入现有JSONB持久化路径；默认仍为普通检索。该新增接入已完成单元、API隔离、
+Mock控制器到真实PostgreSQL持久化和真实模型应用冒烟；单次固定冒烟仍不能称生产质量
+已验证。
 
 V2-4D离线评估必须把“运行”和“评分”分开：控制器运行时只得到Query与日期，结束后
 评分器才读取expected/excluded真值。评分不能只看无答案假阳性，还要同时报告有答案
@@ -184,8 +187,10 @@ V2-5A先把模型候选SQL视为不可信代码：模型只能看到`text2sql_an
 V2-5D新增Candidate Provider，把自然语言问题和裁剪Schema交给生成能力，只接受严格的
 `generate/abstain`结构化输出。Provider没有Engine、Connection或执行回调；Service仍会
 先调用AST Validator，允许后才进入会重复校验的Executor。当前已用Mock生成走通真实
-Reader和Trace Store；E2又使用真实模型完成16条自然语言固定集。执行链路仍未注册为
-Tool/API，模型始终没有Engine、Connection或执行回调。
+Reader和Trace Store；E2又使用真实模型完成16条自然语言固定集。V2-6B更新了此前尚未
+注册Tool/API的边界：当前只有显式`enable_safe_text_to_sql=true`时才暴露
+复合Tool，预定义受控SQL Tool仍然保留。模型始终没有Engine、Connection或执行回调；
+成功结果通过`data:text2sql:<trace_id>`进入Grounding，Tool问题参数在Step Trace中哈希。
 
 数据库侧采用职责分离：NOLOGIN视图所有者只获得创建安全视图所需的精确基础列权限，
 Reader不能继承或切换所有者，只能查询分析视图。应用侧再强制只读事务、statement

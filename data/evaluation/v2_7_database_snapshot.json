@@ -1,0 +1,23 @@
+{
+  "snapshot_id": "synthetic-postgres-v2-7-2026-09-15",
+  "database": "ecommerce_agent",
+  "reconstruction": "Fresh PostgreSQL 16 volume initialized by compose.yaml files 001 through 006 in lexical order.",
+  "seed_files": [
+    {"path":"sql/001_init_schema.sql","sha256":"4459ab914f10898abd3b67a9cfaff74141b9aa23eb2936cff31494fe27d9507a"},
+    {"path":"sql/002_seed_data.sql","sha256":"b8aa4f4ff0429151a5ec83efc62624b8b869cfddeac09700aaaeec96846a57a5"},
+    {"path":"sql/003_agent_run_tracing.sql","sha256":"fa92f6429ab521793a798459f3498a4cce027a01551d1940efe5fcb76a5bec7c"},
+    {"path":"sql/004_v2_operations_seed.sql","sha256":"e3c9a12156c87c62ef78791c13e8bab357bce8aa1d66b9552ffeccf08f2082a5"},
+    {"path":"sql/005_v2_5_text_to_sql_security.sql","sha256":"79942da7b6d59e0520c844a75734897d90c1643eca18745bf310079b169ab3f3"},
+    {"path":"sql/006_v2_5_text_to_sql_tracing.sql","sha256":"e8e6b0b7e0835eb7a6483ea690b724a8bc498511d5a9761dea2f99fa2a371475"}
+  ],
+  "relation_row_counts": {
+    "text2sql_analytics.products": 10,
+    "text2sql_analytics.order_lines": 102,
+    "text2sql_analytics.reviews": 11,
+    "text2sql_analytics.refunds": 21
+  },
+  "reference_truth_sha256": "d4cb0104d352ab30dccd5b894f5b3c5b103ec996d84fa59fc78ed8ff487cdde0",
+  "analysis_data_sha256": "f306a8b6192cb24515d369c696f4e3cc090313ac3461201781d1412443329445",
+  "database_schema_roles_sha256": "1da57aea2e424e7db9cd3d010e89289bb07723da9bb6b7c61c8b6d12105a093c",
+  "boundary": "Counts and seed hashes verify the fixed synthetic snapshot; legal Golden truth is rebuilt from evaluator-only reference SQL before paid client creation."
+}

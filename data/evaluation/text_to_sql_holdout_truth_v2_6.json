@@ -1,0 +1,44 @@
+{
+  "dataset_version": "v2-6-holdout-2026-09-13",
+  "legal_results": {
+    "holdout-product-status-count": {
+      "columns": ["status", "product_count"],
+      "rows": [
+        {"status": "active", "product_count": 10}
+      ],
+      "order_sensitive": true
+    },
+    "holdout-refund-status-count": {
+      "columns": ["refund_status", "refund_count"],
+      "rows": [
+        {"refund_status": "approved", "refund_count": 2},
+        {"refund_status": "completed", "refund_count": 14},
+        {"refund_status": "rejected", "refund_count": 1},
+        {"refund_status": "requested", "refund_count": 4}
+      ],
+      "order_sensitive": true
+    },
+    "holdout-order-status-volume": {
+      "columns": ["order_status", "line_count", "units"],
+      "rows": [
+        {"order_status": "delivered", "line_count": 94, "units": 94},
+        {"order_status": "paid", "line_count": 2, "units": 2},
+        {"order_status": "refunded", "line_count": 5, "units": 5},
+        {"order_status": "shipped", "line_count": 1, "units": 1}
+      ],
+      "order_sensitive": true
+    },
+    "holdout-category-rating": {
+      "columns": ["category", "average_rating"],
+      "rows": [
+        {"category": "办公设备", "average_rating": "4.00"},
+        {"category": "小家电", "average_rating": "1.50"},
+        {"category": "数码配件", "average_rating": "2.83"},
+        {"category": "智能家居", "average_rating": "2.00"},
+        {"category": "箱包", "average_rating": "5.00"}
+      ],
+      "order_sensitive": true
+    }
+  },
+  "abstention_cases": []
+}

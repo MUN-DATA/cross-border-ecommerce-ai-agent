@@ -28,6 +28,7 @@ from app.retrieval.reranker import (
     DEFAULT_RERANKER_MODEL,
     FastEmbedCrossEncoderReranker,
 )
+from app.retrieval.reranked_index import DEFAULT_RERANK_TOP_N
 from app.tools.policy_search import PolicySearchTool
 from app.tools.registry import ToolRegistry
 
@@ -73,7 +74,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--min-score", type=float, default=-1.0)
     parser.add_argument("--candidate-k", type=int, default=10)
     parser.add_argument("--rrf-k", type=int, default=60)
-    parser.add_argument("--rerank-top-n", type=int, default=10)
+    parser.add_argument(
+        "--rerank-top-n",
+        type=int,
+        default=DEFAULT_RERANK_TOP_N,
+    )
     parser.add_argument("--reranker-model", default=DEFAULT_RERANKER_MODEL)
     parser.add_argument("--max-retrievals", type=int, default=2)
     parser.add_argument("--max-rewrites", type=int, default=1)

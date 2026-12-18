@@ -1,0 +1,122 @@
+[
+  {
+    "case_id": "holdout-quality-current-deadline-and-proof",
+    "query": "今年八月签收的电器第六天突然失灵，我还来得及申请质量售后吗，需要准备哪些能说明故障的材料？",
+    "query_types": ["holdout", "multi-evidence", "temporal", "synonym"],
+    "as_of_date": "2026-08-20",
+    "answerable": true,
+    "expected_chunk_ids": ["quality-after-sales-v2#eligibility", "quality-after-sales-v2#evidence"],
+    "excluded_chunk_ids": ["quality-after-sales-v1#eligibility", "quality-after-sales-v1#evidence"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "holdout-quality-history-review-and-proof",
+    "query": "按2025年十二月的规则，材料齐全后审核要多久，只有照片和故障说明是否符合当时的举证要求？",
+    "query_types": ["holdout", "multi-evidence", "temporal", "version-conflict"],
+    "as_of_date": "2025-12-10",
+    "answerable": true,
+    "expected_chunk_ids": ["quality-after-sales-v1#review-window", "quality-after-sales-v1#evidence"],
+    "excluded_chunk_ids": ["quality-after-sales-v2#review-window", "quality-after-sales-v2#evidence"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "holdout-logistics-current-start-and-window",
+    "query": "包裹今天刚过承诺日期仍未送达，现在能否发起核查，平台通常几天更新调查结果？",
+    "query_types": ["holdout", "multi-evidence", "temporal", "negation"],
+    "as_of_date": "2026-08-20",
+    "answerable": true,
+    "expected_chunk_ids": ["logistics-exception-v2#overdue", "logistics-exception-v2#investigation-window"],
+    "excluded_chunk_ids": ["logistics-exception-v1#overdue"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "holdout-logistics-partial-loss-scope",
+    "query": "同一订单只有其中一件被承运方确认毁损且无法派送，政策支持整单退款还是仅退未收到的商品？",
+    "query_types": ["holdout", "scope", "contrastive"],
+    "as_of_date": "2026-08-20",
+    "answerable": true,
+    "expected_chunk_ids": ["logistics-exception-v2#lost-package"],
+    "excluded_chunk_ids": ["logistics-exception-v1#lost-package"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "holdout-no-reason-missing-accessory",
+    "query": "商品外观完好但退货时缺少主要配件，还符合七日无理由条件吗？",
+    "query_types": ["holdout", "exception", "negation"],
+    "as_of_date": "2026-08-20",
+    "answerable": true,
+    "expected_chunk_ids": ["no-reason-return-v1#used-goods"],
+    "excluded_chunk_ids": ["no-reason-return-v1#eligibility"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "holdout-hygiene-quality-exception",
+    "query": "贴身商品封条已经拆除，本来不能无理由退货，但商品确实无法正常使用，还能走什么售后规则？",
+    "query_types": ["holdout", "exception", "multi-evidence", "scope"],
+    "as_of_date": "2026-08-20",
+    "answerable": true,
+    "expected_chunk_ids": ["no-reason-return-v1#sealed-hygiene", "quality-after-sales-v2#eligibility"],
+    "excluded_chunk_ids": ["no-reason-return-v1#eligibility"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "holdout-custom-mismatch-records",
+    "query": "定制成品与双方确认的尺寸明显不一致，能否按质量规则处理，平台会查看什么确认记录？",
+    "query_types": ["holdout", "multi-evidence", "custom-scope"],
+    "as_of_date": "2026-08-20",
+    "answerable": true,
+    "expected_chunk_ids": ["custom-goods-v1#quality-exception", "custom-goods-v1#confirmation-record"],
+    "excluded_chunk_ids": ["custom-goods-v1#no-reason-exclusion"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "holdout-seller-timeout-dispute",
+    "query": "商家超过SVC-24时限没有答复，平台能否直接支持全部退款；如果双方对证据有争议还能怎么处理？",
+    "query_types": ["holdout", "multi-evidence", "negation", "seller-scope"],
+    "as_of_date": "2026-08-20",
+    "answerable": true,
+    "expected_chunk_ids": ["seller-service-v1#missing-response", "seller-service-v1#dispute-review"],
+    "excluded_chunk_ids": ["seller-service-v1#response-deadline"],
+    "expected_tool_status": "success"
+  },
+  {
+    "case_id": "holdout-unanswerable-partial-refund-arrival",
+    "query": "部分退款审核通过后，钱会在第几个自然日到支付账户？",
+    "query_types": ["holdout", "unanswerable", "near-domain", "time-semantics"],
+    "as_of_date": "2026-08-20",
+    "answerable": false,
+    "expected_chunk_ids": [],
+    "excluded_chunk_ids": ["quality-after-sales-v2#review-window", "logistics-exception-v2#investigation-window"],
+    "expected_tool_status": "no_results"
+  },
+  {
+    "case_id": "holdout-unanswerable-exchange-shipping",
+    "query": "换货商品重新寄出时由谁承担第二次配送费？",
+    "query_types": ["holdout", "unanswerable", "near-domain"],
+    "as_of_date": "2026-08-20",
+    "answerable": false,
+    "expected_chunk_ids": [],
+    "excluded_chunk_ids": [],
+    "expected_tool_status": "no_results"
+  },
+  {
+    "case_id": "holdout-unanswerable-hotline",
+    "query": "物流异常核查期间应该拨打平台哪个客服电话？",
+    "query_types": ["holdout", "unanswerable", "near-domain", "distractor"],
+    "as_of_date": "2026-08-20",
+    "answerable": false,
+    "expected_chunk_ids": [],
+    "excluded_chunk_ids": ["logistics-exception-v2#investigation-window"],
+    "expected_tool_status": "no_results"
+  },
+  {
+    "case_id": "holdout-unanswerable-seller-penalty",
+    "query": "商家没有在二十四小时内处理SVC-24通知会被扣多少信用分？",
+    "query_types": ["holdout", "unanswerable", "seller-scope", "distractor"],
+    "as_of_date": "2026-08-20",
+    "answerable": false,
+    "expected_chunk_ids": [],
+    "excluded_chunk_ids": ["seller-service-v1#response-deadline", "seller-service-v1#missing-response"],
+    "expected_tool_status": "no_results"
+  }
+]

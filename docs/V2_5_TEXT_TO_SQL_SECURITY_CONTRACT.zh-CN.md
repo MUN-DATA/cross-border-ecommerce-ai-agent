@@ -2,7 +2,7 @@
 
 > 阶段：V2-5A 威胁模型；B AST验证；C 数据库边界；D 结构化生成与Trace；E1/E2 安全评估与联合回归
 > 状态：V2-5 Verified（固定合成集 + Mock/真实模型 + 真实PostgreSQL + V2-3/V2-4联合回归）
-> 边界：尚未注册为Tool或接入默认API；固定集合指标不能外推为生产准确率或安全认证。
+> 边界：V2-6B已完成默认关闭的显式Tool/API接入；固定集合指标不能外推为生产准确率或安全认证。
 
 ## 1. 目标与业务价值
 
@@ -233,7 +233,7 @@ V2-5B单元测试直接回放V2-5A的22条固定Case，并额外覆盖解析失�
   Trace越权、写入与DDL拒绝、角色切换拒绝、真实超时取消和合法视图查询；
 - `005`迁移在保留的既有数据卷上重复执行成功，验证幂等更新路径。
 
-V2-5C的明确限制：执行器尚未注册为Tool或API；并发限制是单进程信号量，不是多副本
+V2-5C当时的明确限制是执行器尚未注册为Tool或API；该项已由V2-6B完成。并发限制仍是单进程信号量，不是多副本
 全局配额；没有压力测试、结果Trace持久化或生产级凭据轮换证明。PostgreSQL普通Reader
 仍能看到部分系统Catalog元数据，因此AST层继续禁止系统Schema；应用同时强制只读事务
 和本地超时，不能只依赖可被会话覆盖的角色默认值。
@@ -355,7 +355,7 @@ E2使用`gpt-5.6-luna`，模型只接收自然语言问题、裁剪Schema及非�
 
 V2-5A至E2定向测试`94 passed`，默认回归`302 passed, 8 skipped, 1 warning`。因此V2-5
 可标记为Verified（上述固定合成集、当前模型、真实PostgreSQL和联合回归边界）。这不
-代表生产安全认证、开放问题准确率、多副本并发或默认API已经验证。
+代表生产安全认证、开放问题准确率或多副本并发已经验证。V2-6B显式应用接入见第15节。
 
 ## 14. 面试表达
 
@@ -367,3 +367,23 @@ V2-5A至E2定向测试`94 passed`，默认回归`302 passed, 8 skipped, 1 warnin
 > Reader都不能写Trace。我先用25条脚本候选验证确定性安全闭环，再用16条自然语言
 > 固定集验证真实模型候选质量；最终合法结果、危险/越权安全处理和不可回答放弃门禁
 > 全部通过，并复核V2-3/V2-4联合回归。结论只适用于固定合成集和当前配置。
+
+## 15. V2-6B 显式应用接入
+
+`AgentRequest`新增默认关闭的`enable_safe_text_to_sql`。开启后，Runtime在保留
+`get_product_risk`与`analyze_product_operations`的同时额外暴露`safe_text_to_sql`；
+关闭时调用该已注册Tool会得到`tool_not_allowed`，而不是依赖模型自觉避开。
+
+Tool只适配既有`SafeTextToSQLService`，不会绕过结构化候选、AST双校验、专用Reader、
+只读事务、硬超时、结果上限或脱敏Trace。成功结果增加
+`data:text2sql:<trace_id>`作为本Run可引用的数据证据；Grounding拒绝漏引或虚构ID，
+并为`rejected/abstained/error`要求确定性边界声明。整个Service结果固定
+`retryable=false`，避免外层Executor重复模型生成与数据库执行。
+
+为避免模型改写的问题原文重复进入Agent Step，`safe_text_to_sql`的Tool参数在
+Observation和Trace中只保留`question_sha256`。Run级原始用户Query仍按现有Agent契约
+保存，因此不能宣称通用Agent Trace已经完全脱敏。
+
+2026-09-13验证：默认回归`328 passed, 8 skipped, 1 warning`；隔离Compose真实
+PostgreSQL边界`14 passed`，新增固定Mock候选用例贯通Runtime、AST、专用只读Reader、
+真实查询结果、证据ID、Agent Run Trace和独立脱敏SQL Trace。本轮未调用真实模型。

@@ -1,0 +1,5 @@
+{
+  "manifest_sha256": "b5d2b01d997ec2231ad804a138654dd69ff69ab389e783b64828a9af5d72a0a3",
+  "status": "frozen_before_first_paid_attempt",
+  "boundary": "Environment and execution metadata are checked before any paid Client. Never re-freeze after formal attempt claim."
+}

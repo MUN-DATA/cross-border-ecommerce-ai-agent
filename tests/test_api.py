@@ -29,6 +29,9 @@ from app.tools.product_risk import (  # noqa: E402
     ProductRiskMetrics,
     ProductRiskToolResult,
 )
+from app.tools.safe_text_to_sql import (  # noqa: E402
+    SafeTextToSQLToolResult,
+)
 from app.tools.product_operations import (  # noqa: E402
     ProductOperationsAnalysis,
     ProductOperationsPeriod,
@@ -42,6 +45,11 @@ from app.tools.product_operations import (  # noqa: E402
 from app.rag.policy_answering import (  # noqa: E402
     PolicyCitation,
     PolicyRAGResult,
+)
+from app.rag.agentic_policy_retrieval import (  # noqa: E402
+    AgenticPolicyRetrievalResult,
+    AgenticPolicyRetrievalTraceRound,
+    PolicyEvidenceAssessment,
 )
 
 
@@ -117,7 +125,7 @@ def test_list_tools_returns_registered_tool_definition() -> None:
 
     assert response.status_code == 200
     definitions = response.json()
-    assert len(definitions) == 3
+    assert len(definitions) == 5
     definitions_by_name = {
         definition["name"]: definition
         for definition in definitions
@@ -126,6 +134,8 @@ def test_list_tools_returns_registered_tool_definition() -> None:
         "get_product_risk",
         "analyze_product_operations",
         "search_policy",
+        "search_policy_agentic",
+        "safe_text_to_sql",
     }
     assert definitions_by_name["get_product_risk"]["input_schema"][
         "properties"
@@ -138,6 +148,147 @@ def test_list_tools_returns_registered_tool_definition() -> None:
     assert definitions_by_name["analyze_product_operations"]["input_schema"][
         "properties"
     ]["window_days"]["const"] == 30
+
+
+def test_agent_run_explicit_agentic_mode_returns_nested_retrieval_trace(
+    monkeypatch,
+) -> None:
+    evidence = PolicyEvidence(
+        chunk_id="policy#quality",
+        document_id="policy-v1",
+        title="平台售后政策",
+        section="质量退款",
+        content="商品存在质量问题时可以申请退款。",
+        source="test-policy",
+        platform="test-marketplace",
+        policy_version="1.0",
+        effective_from=date(2026, 1, 1),
+        effective_to=None,
+        score=0.91,
+    )
+    result = AgenticPolicyRetrievalResult(
+        status="sufficient",
+        evidence=[evidence],
+        reason="证据直接覆盖质量退款条件。",
+        retrieval_count=1,
+        rewrite_count=0,
+        duration_ms=2.0,
+        trace=[
+            AgenticPolicyRetrievalTraceRound(
+                round_number=1,
+                query="质量问题退款政策",
+                search_status="success",
+                retrieved_chunk_ids=[evidence.chunk_id],
+                available_chunk_ids=[evidence.chunk_id],
+                search_duration_ms=1.0,
+                assessment=PolicyEvidenceAssessment(
+                    decision="answer",
+                    reason="证据直接覆盖质量退款条件。",
+                    supporting_chunk_ids=[evidence.chunk_id],
+                ),
+                assessment_duration_ms=1.0,
+            )
+        ],
+    )
+    provider = ScriptedAgentDecisionProvider(
+        [
+            AgentToolCall(
+                tool_name="search_policy_agentic",
+                arguments={
+                    "query": "质量问题退款政策",
+                    "top_k": 5,
+                    "as_of_date": "2026-08-14",
+                },
+            ),
+            AgentFinalAnswer(
+                answer="质量问题可申请退款。[policy#quality]"
+            ),
+        ]
+    )
+    monkeypatch.setattr(
+        main_module.agentic_policy_search_tool,
+        "run",
+        lambda _tool_input: result,
+    )
+    monkeypatch.setattr(
+        main_module,
+        "agent_runtime",
+        AgentRuntime(main_module.tool_registry, provider),
+    )
+
+    response = client.post(
+        "/agent/runs",
+        json={
+            "query": "查询质量问题退款政策",
+            "as_of_date": "2026-08-14",
+            "policy_retrieval_mode": "agentic",
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "completed"
+    assert body["request"]["policy_retrieval_mode"] == "agentic"
+    assert body["observations"][0]["tool_name"] == (
+        "search_policy_agentic"
+    )
+    nested_trace = body["trace_steps"][0]["result"]["trace"]
+    assert nested_trace[0]["assessment"]["decision"] == "answer"
+    assert nested_trace[0]["retrieved_chunk_ids"] == ["policy#quality"]
+
+
+def test_agent_run_explicit_safe_text_to_sql_mode_returns_citable_rows(
+    monkeypatch,
+) -> None:
+    evidence_id = (
+        "data:text2sql:00000000-0000-0000-0000-000000000123"
+    )
+    provider = ScriptedAgentDecisionProvider(
+        [
+            AgentToolCall(
+                tool_name="safe_text_to_sql",
+                arguments={"question": "列出一个商品"},
+            ),
+            AgentFinalAnswer(answer=f"结果是SKU-001。[{evidence_id}]"),
+        ]
+    )
+    monkeypatch.setattr(
+        main_module.safe_text_to_sql_tool,
+        "run",
+        lambda _tool_input: SafeTextToSQLToolResult(
+            status="success",
+            columns=["sku"],
+            rows=[{"sku": "SKU-001"}],
+            row_count=1,
+            evidence_id=evidence_id,
+            persistence_status="persisted",
+        ),
+    )
+    monkeypatch.setattr(
+        main_module,
+        "agent_runtime",
+        AgentRuntime(main_module.tool_registry, provider),
+    )
+
+    response = client.post(
+        "/agent/runs",
+        json={
+            "query": "执行长尾商品分析",
+            "enable_safe_text_to_sql": True,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "completed"
+    assert body["request"]["enable_safe_text_to_sql"] is True
+    assert body["observations"][0]["tool_name"] == "safe_text_to_sql"
+    assert body["observations"][0]["result"]["rows"] == [
+        {"sku": "SKU-001"}
+    ]
+    assert set(body["observations"][0]["arguments"]) == {
+        "question_sha256"
+    }
 
 
 def test_agent_run_executes_sql_and_rag_tools_then_answers(

@@ -10,6 +10,7 @@ from app.agent.contracts import (
     AgentFinalAnswer,
     AgentRunState,
     AgentToolCall,
+    PolicyRetrievalMode,
 )
 from app.tools.base import ToolDefinition
 
@@ -42,6 +43,30 @@ claims with the exact chunk_id in square brackets, for example [document#section
 Never cite a chunk_id that is absent from the observations. If policy search has
 no matches, use exactly: [政策依据]未检索到当前有效政策，不能给出具体政策结论.
 If policy search is unavailable, use exactly: [政策依据]政策检索暂时不可用，不能给出具体政策结论.
+""".strip()
+
+AGENTIC_POLICY_INSTRUCTIONS = """
+This run explicitly uses bounded agentic policy retrieval. Use
+search_policy_agentic instead of search_policy. A sufficient result exposes
+selected policy evidence in evidence and its internal retrieval decisions in
+trace. Cite exact chunk_id values from evidence. If the result is insufficient,
+use exactly: [政策依据]未检索到当前有效政策，不能给出具体政策结论. If it is
+error, use exactly: [政策依据]政策检索暂时不可用，不能给出具体政策结论.
+Do not repeat or independently rewrite a policy query after this composite Tool
+has exhausted its own bounded rewrite budget.
+""".strip()
+
+SAFE_TEXT_TO_SQL_INSTRUCTIONS = """
+This run explicitly enables safe_text_to_sql for long-tail analytics that the
+predefined tools do not cover. Prefer get_product_risk or
+analyze_product_operations whenever their fixed contracts answer the request.
+Never provide SQL yourself and never ask the Tool to access hidden schema or
+sensitive fields. For a success result, base every reported value only on rows
+returned by the Tool and cite its exact evidence_id. For rejected, abstained,
+or error results, do not infer an answer from the attempted query. For rejected
+use exactly: [数据依据]SQL候选未通过安全校验，不能执行. For abstained use
+exactly: [数据依据]允许的分析Schema无法回答该问题. For error use exactly:
+[数据依据]安全数据查询暂时不可用，不能给出查询结论.
 """.strip()
 
 
@@ -80,7 +105,7 @@ class OpenAIAgentDecisionProvider:
         try:
             response = self._get_client().responses.create(
                 model=self._model_name,
-                instructions=AGENT_INSTRUCTIONS,
+                instructions=self._instructions_for(state),
                 input=self._build_input(state),
                 tools=[self._build_tool(tool) for tool in tools],
                 tool_choice="auto",
@@ -146,8 +171,31 @@ class OpenAIAgentDecisionProvider:
                 for observation in state.observations
             ],
         }
+        if (
+            state.request.policy_retrieval_mode
+            == PolicyRetrievalMode.AGENTIC
+        ):
+            context["policy_retrieval_mode"] = "agentic"
+        if state.request.enable_safe_text_to_sql:
+            context["safe_text_to_sql_enabled"] = True
         # ensure_ascii=False保留中文
         return json.dumps(context, ensure_ascii=False)
+
+    @staticmethod
+    def _instructions_for(state: AgentRunState) -> str:
+        instructions = AGENT_INSTRUCTIONS
+        if (
+            state.request.policy_retrieval_mode
+            == PolicyRetrievalMode.AGENTIC
+        ):
+            instructions = (
+                f"{instructions}\n\n{AGENTIC_POLICY_INSTRUCTIONS}"
+            )
+        if state.request.enable_safe_text_to_sql:
+            instructions = (
+                f"{instructions}\n\n{SAFE_TEXT_TO_SQL_INSTRUCTIONS}"
+            )
+        return instructions
 
     @staticmethod
     def _build_tool(tool: ToolDefinition) -> dict[str, Any]:

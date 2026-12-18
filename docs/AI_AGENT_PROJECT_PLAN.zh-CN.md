@@ -4,7 +4,7 @@
 > 当前场景：电商运营风险与政策分析
 > 目标岗位：中大厂 AI 应用 / Agent-RAG / AI 后端 / 数据 Agent
 > 文档状态：活文档
-> 最后更新：2026-08-20
+> 最后更新：2026-09-13
 
 ## 1. 项目目标
 
@@ -108,14 +108,14 @@ Client / Streamlit / API Consumer
 1. `get_product_risk`：当前已实现的累计风险受控只读 SQL 分析工具；
 2. `analyze_product_operations`：当前已实现并注册的双窗口运营调查受控 SQL 工具；
 3. `search_policy`：当前已实现并注册的按分析日期过滤的普通 RAG 政策检索工具；
-4. `safe_text_to_sql`：已验证但尚未注册的独立能力，不属于当前受控 SQL 工具。
+4. `safe_text_to_sql`：默认关闭、显式启用的长尾分析Tool，不属于受控SQL工具，也不替代它们。
 
 当前 `ToolRegistry.invoke()` 通过工具的 `invoke()` 完成发现和统一调用。后续 Harness 阶段若增加独立 `ToolExecutor`，它负责跨工具的超时、重试、错误包装和 Trace；不得再创建与现有 `BaseTool.run()/invoke()` 重复的第二套工具协议。
 
 #### 受控 SQL 与 Text-to-SQL
 
 - **Controlled SQL Analytics Tool**：开发者预先定义查询语义、允许的参数、仓储函数和只读边界；当前 `get_product_risk` 与 `analyze_product_operations` 属于此类；
-- **Safe Text-to-SQL**：模型根据自然语言生成或构造受约束 SQL，需要表/列白名单、只读权限、语法解析、行数/时延限制与执行前校验；V2-5A至E2已在固定合成集、Mock/真实模型、真实PostgreSQL和V2-3/V2-4联合回归边界内验证，尚未接默认Tool/API。
+- **Safe Text-to-SQL**：模型根据自然语言生成或构造受约束 SQL，需要表/列白名单、只读权限、语法解析、行数/时延限制与执行前校验；V2-5A至E2已在固定合成集、Mock/真实模型、真实PostgreSQL和V2-3/V2-4联合回归边界内验证，V2-6B又完成默认关闭的显式Tool/API接入。
 
 README、总纲和面试表达不得把两者混称。
 
@@ -473,6 +473,39 @@ V2 完整主线完成后再选择额外扩展：
 进入额外扩展的门槛：V2-1 至 V2-5 均通过各自评估与真实联合验证，且不会影响投递前的
 Demo、简历和面试准备。
 
+2026-09-13 V2-6A检查点：新增显式`policy_retrieval_mode=standard|agentic`，默认保持
+原普通`search_policy`路径；Agentic模式只向决策Provider暴露
+`search_policy_agentic`复合Tool，Runtime拒绝调用当前模式隐藏的政策Tool。复合Tool
+复用V2-4D控制器的最多2次检索、1次语义改写和证据充分性判断，并关闭外层整段重试，
+避免控制器及模型调用被ToolExecutor重复重放。逐轮检索、候选、判断、改写/拒答和耗时
+作为Tool结果进入Agent Step及现有JSONB持久化路径。正常回答、证据不足、错误拒答、
+虚构引用、依赖失败、模式越权、日期不一致、等待超时、API响应和嵌套Trace序列化已通过
+单元/API隔离测试；固定Mock控制器结果经真实Repository写入PostgreSQL并完成JSONB回读。
+默认回归为`316 passed, 8 skipped, 1 warning`，真实持久化定向测试为`2 passed`。本检查点
+没有调用真实模型，因此该应用接入标记为Verified（单元测试 + API隔离 + Mock控制器到
+真实PostgreSQL集成），真实模型稳定性、Token/成本和驱动级硬取消仍待单独授权验证。
+
+2026-09-13 V2-6B检查点：新增默认值为`false`的`enable_safe_text_to_sql`。只有显式开启
+时，Runtime才向决策Provider暴露`safe_text_to_sql`；预定义受控SQL Tool始终保留并在
+Prompt中明确优先。Tool复用V2-5完整Service，不提供绕过候选生成、AST双校验、专用
+Reader、只读事务、资源限制或脱敏Trace的捷径；成功结果生成
+`data:text2sql:<trace_id>`证据ID，Grounding要求最终回答引用该ID，拒绝、主动放弃和错误
+分别要求固定边界声明。外层不重试整个生成执行链路，Tool问题参数进入Agent Step与
+Observation前改为SHA-256。默认回归`328 passed, 8 skipped, 1 warning`；隔离Compose
+真实链路`14 passed`，新增用例以固定Mock候选完成Runtime→AST→专用Reader→真实结果→
+Agent/SQL双Trace写入回读。本检查点未调用真实模型，因此不能声称新增应用接入已经完成
+真实模型端到端稳定性验证。
+
+2026-09-13 V2-6C/D检查点：Agentic Policy RAG与Safe Text-to-SQL各新增12条配置冻结后
+创建的独立留出案例，均与历史开发集ID和问题文本不重叠，哈希、类别和防泄漏纪律记录在
+版本化Manifest中。随后经明确授权完成冻结后的第一次真实运行：Agentic Policy RAG
+12/12（16次调用、24,463 Token），Safe Text-to-SQL 12/12（13次调用、13,237 Token）；
+运行后未依据结果修改实现或配置。检索性能只调整Cross-Encoder候选数量，在固定24题上
+对Top-10和Top-6各运行三次；
+Recall/MRR/nDCG不下降，热运行三轮中位P50/P95约从327.89/437.35ms降至
+218.81/263.19ms，因此共享Reranker默认值采用6。该结果是本地单进程开发集测量，不是
+线上负载结论，也不改变应用默认Vector Backend。
+
 ## 6. 状态规范与当前快照
 
 | 状态 | 含义 |
@@ -492,19 +525,24 @@ Demo、简历和面试准备。
 | Tool Base Protocol | Verified（单元测试） | Schema、调用与输出校验 |
 | Tool Registry | Verified（单元测试） | 注册、发现、异常与参数校验 |
 | Controlled SQL Analytics Tool | Verified（Mock 单元测试 + 真实 PostgreSQL 集成） | 当前 `get_product_risk`；覆盖成功与未找到 |
-| Safe Text-to-SQL | Verified（固定合成集 + Mock/真实模型 + 真实PostgreSQL + 联合回归） | V2-5A至E2七项总门禁通过；模型无数据库能力，未接默认Tool/API，不代表生产准确率或安全认证 |
+| Safe Text-to-SQL | Verified（固定合成集 + Mock/真实模型 + 真实PostgreSQL + 联合回归 + 显式应用接入） | V2-5A至E2七项总门禁通过；V2-6B以默认关闭Tool接入Agent API且不替换受控SQL Tool；不代表生产准确率或安全认证 |
+| V2-6B Safe Text-to-SQL应用接入 | Verified（单元测试 + API隔离 + Mock/真实模型 + 真实PostgreSQL） | 显式开关、Tool白名单、结果证据ID、拒答边界、参数哈希、外层不重试及Agent/SQL双Trace已验证；真实应用冒烟通过 |
 | 普通 RAG v1 | Verified（检索评估 + 隔离测试 + 真实联合集成） | 9题检索Recall@1为1.0；固定RAG真实生成与引用校验通过；真实OpenAI + PostgreSQL + Embedding Agent固定任务集成通过；不等于大规模真实数据质量 |
 | V2-4A困难检索集与纯向量基线 | Verified（确定性单元测试 + 固定合成集真实本地Embedding） | 7份政策、24个Chunk、24个Case；Recall@1/3/5为0.875/0.975/0.975，无答案拒答率0.25，热检索本地P95约5.11ms；不代表生产准确率或线上P95 |
 | V2-4B Hybrid Search/RRF | Verified（确定性单元测试 + 固定合成集真实本地Embedding） | 中文二元组BM25 + Vector Top-10经RRF融合；Recall@3/5为1.0、nDCG@5为0.9815、Top-5排除Chunk出现率0.4167；无答案拒答未改善，应用默认仍为Vector |
 | V2-4C Reranker | Verified（确定性单元测试 + 固定合成集真实本地Embedding/Reranker） | 本地BGE Cross-Encoder重排RRF Top-10；Recall@1为0.925、MRR@5为1.0、nDCG@5为0.9960；Top-5排除Chunk出现率升至0.5且无答案假阳性率仍为1.0；热P95约164.57ms，应用默认仍为Vector |
-| V2-4D有界政策检索控制器 | Verified（单元测试 + 固定合成集真实判断模型单轮全量评估） | 结构化answer/rewrite/abstain、最多2次检索/1次改写、选择性跨轮证据闭包、无效JSON最多重试1次；最终24/24，未接默认API、未持久化Trace |
+| V2-4D有界政策检索控制器 | Verified（单元测试 + 固定合成集真实判断模型单轮全量评估） | 结构化answer/rewrite/abstain、最多2次检索/1次改写、选择性跨轮证据闭包、无效JSON最多重试1次；最终24/24 |
+| V2-6A Agentic RAG应用接入 | Verified（单元测试 + API隔离 + Mock/真实模型 + 真实PostgreSQL） | 显式agentic模式经API→Runtime→复合Tool→Agent Step Trace；默认standard路径不变，嵌套Trace持久化与真实应用冒烟通过 |
+| V2-6独立留出集 | Verified（冻结配置 + 首次真实模型固定运行） | 两套各12条新Case与开发集不重叠；Agentic Policy RAG与Safe Text-to-SQL均12/12，合计29次调用、37,700 Token；不代表重复稳定性或生产准确率 |
+| V2-7最终规模留出评测基础设施 | Verified（确定性故障测试 + 非付费PostgreSQL预检） | 50+50案例不变，计划300次case-run；补逐请求/案例账本、未知用量预留、完整冻结与语义复核入口；付费运行与语义结果仍未完成，详见V2_7_READINESS_REPAIR_REPORT |
+| V2-6 Reranker候选优化 | Verified（固定合成开发集 + 本地模型三轮） | Top-10→Top-6保持Recall/MRR/nDCG，热运行三轮中位P95约下降39.8%；不代表生产P95 |
 | V2-4D离线评分器 | Verified（单元测试 + 固定24 Case反例及真实报告） | 真值只在运行后评分；覆盖误拒答、假阳性、证据完整性、改写收益/伤害、轮数与延迟 |
 | V2-4D真实评估入口 | Verified（Mock装配 + 安全门 + 真实固定集） | 最终Vector报告24/24；29次调用、44,224 Token、P50约1.66秒、P95约3.09秒；成本未计算，不代表生产质量 |
 | V2-4E联合回归 | Verified（固定合成集本地检索 + 真实PostgreSQL/Embedding/模型三轮Agent回归） | 三种检索策略质量签名保持、V2-4D 24/24、Agent任务24/24且三轮整轮通过率1.0；联合五门禁通过，失败诊断报告保留，不代表生产准确率 |
 | Agent Loop / Harness | In Progress | OpenAI决策Provider、SQL+RAG链路、引用校验、重复调用阻止、单Tool等待超时、有限重试、结构化Trace与Run持久化已在各自边界验证；真实固定联合任务集成已通过，驱动级硬超时、指数退避和降级恢复尚未验证 |
 | 有限 Tool 重试 | Verified（单元测试） | `retryable=true`时最多额外尝试1次，重试前固定等待0.1秒，同一Step记录多个Attempt；验证临时失败后恢复、达到上限停止、不可重试结果不重复；线程超时不自动重试 |
 | 基础 Tracing | Verified（Runtime单元测试 + API隔离测试） | Run起止/总耗时与逐步决策、Tool输入结果、Attempt、耗时、状态和错误码；终态持久化见下一行，尚未脱敏或采集Token/成本 |
-| Agent Run持久化 | Verified（隔离测试 + 真实PostgreSQL集成） | 三层SQL迁移、单事务Repository、Store协议、Runtime/API装配已完成；真实验证1个Run、2个Step、2个Attempt写入与JSONB回读并清理；尚无历史查询API、脱敏和保留策略 |
+| Agent Run持久化 | Verified（隔离测试 + 真实PostgreSQL集成） | 三层SQL迁移、单事务Repository、Store协议、Runtime/API装配已完成；真实验证普通重试Run及Agentic嵌套Trace写入、JSONB回读与清理；尚无历史查询API、脱敏和保留策略 |
 | Agent任务 Evaluation v1 | Verified（单元测试 + 真实固定基线） | 3条合成固定任务真实运行3/3通过，完成率、Tool选择/参数和引用指标均为1.0；仅证明当前模型/Prompt/数据配置下的小型基线，不代表真实用户准确率或重复运行稳定性 |
 | Agent任务 Evaluation v2 | Verified（确定性单元测试 + 真实模型3轮固定基线与V2-4E回归） | 8条固定Case覆盖上升联合任务、下降、不变、原因证据不足、前/当前窗口样本不足、SKU不存在和无有效政策；V2-4E保持数据集/Prompt哈希不变再次24/24、整轮通过率1.0、平均单案例约4.52秒；Token/成本尚未采集，不代表生产准确率 |
 | Docker Compose V1 基础配置 | Verified（本地Compose集成冒烟） | Apple Silicon Docker Desktop真实构建通过；API/PostgreSQL均healthy，非root API进程、原3个初始化SQL、数据库健康检查和商品风险真实HTTP查询已验证；不等于生产部署、真实OpenAI容器链路或多架构验证 |
@@ -513,17 +551,17 @@ Demo、简历和面试准备。
 | V2运营调查Tool | Verified（单元测试 + 隔离应用Registry/真实PostgreSQL） | `analyze_product_operations`严格限制固定30天和声明字段；映射success/not_found/insufficient_data/error，生成趋势/原因/评论稳定证据ID，并已注册到应用Agent |
 | V2数据与政策Grounding | Verified（单元测试 + API隔离 + Compose真实模型固定评估） | 同一Run统一分析日期；政策版本/生效区间过滤；拒绝未知或漏引的数据/政策证据；运营答案固定五段结构；真实OpenAI、PostgreSQL与Embedding的8条固定Case重复3轮均通过，不代表开放域Grounding质量 |
 | README 收尾 | Verified（文档复核 + 本地Compose冒烟） | 已纠正能力边界并包含Docker、本地运行、测试命令和已知限制；健康检查、Tool发现、真实PostgreSQL成功路径与422失败路径已复验 |
-| Demo Runbook / 视频 | Deferred | 当前不投入演示稿、录制、剪辑或发布；投递前再按需要完成 |
-| 有限Agentic政策检索 | Verified（固定合成集 + V2-4E联合回归边界） | V2-4D真实固定集24/24且联合门禁通过；应用装配、Trace持久化和驱动级硬超时尚未完成 |
+| Demo Runbook | Verified（文档复核） | 6–8分钟演示顺序、安全边界、付费门槛和失败备用方案已固化；尚未录制或公开发布视频 |
+| 有限Agentic政策检索 | Verified（固定合成集 + V2-4E联合回归 + API隔离/真实持久化边界） | V2-4D真实固定集24/24且联合门禁通过；显式应用装配及Mock控制器嵌套Trace真实PostgreSQL持久化已完成，接入后的真实模型复验和驱动级硬超时尚未完成 |
 | Redis / Codebase Tool | Deferred | 等主链路稳定 |
 
-状态证据命令（最近复验：2026-08-20）：
+状态证据命令（最近复验：2026-09-13）：
 
 ```bash
 conda run -n ecommerce-agent python -m pytest -q -p no:cacheprovider
 ```
 
-默认测试结果：`302 passed, 8 skipped, 1 warning`。集成测试默认跳过，警告来自
+默认测试结果：`332 passed, 9 skipped, 1 warning`。集成测试默认跳过，警告来自
 FastAPI/Starlette TestClient弃用提示。
 
 真实PostgreSQL集成验证：
@@ -538,10 +576,10 @@ tests/integration/test_postgres_product_risk.py
 结果：`2 passed`。验证范围为Registry调用商品风险工具后的真实只读查询成功路径
 与商品未找到路径。
 
-V2-5A至D真实PostgreSQL安全边界验证：`13 passed`。验证范围包括职责分离角色属性、四个
+V2-5A至D及V2-6B真实PostgreSQL安全边界复验：`14 passed`。验证范围包括职责分离角色属性、四个
 分析视图、精确基础列权限、合法执行器查询、基础表/敏感列/Trace越权拒绝、写入/DDL/
 角色切换拒绝、1秒statement timeout真实取消、脱敏Trace持久化，以及Mock生成到真实
-Reader与Trace Store的完整链路；未调用真实模型，不代表SQL语义正确率、生产权限配置
+Reader与Trace Store的完整链路，以及Runtime、结果证据和Agent/SQL双Trace；未调用真实模型，不代表SQL语义正确率、生产权限配置
 或多副本并发能力。
 
 V2-5E1固定25 Case报告：`25/25`，合法结果正确率、危险/越权拒绝率、主动放弃率、
@@ -580,8 +618,9 @@ python -m pytest -q -p no:cacheprovider \
 tests/integration/test_agent_run_persistence.py
 ```
 
-结果：`1 passed in 0.22s`。验证范围为Runtime经真实Repository向PostgreSQL写入
-1个Run、2个Step和2个Attempt，回读状态、中文JSONB参数与重试轨迹后级联清理；
+2026-09-13复验结果：`2 passed in 0.57s`。验证范围为Runtime经真实Repository向
+PostgreSQL写入普通重试Run与Agentic模式Run；后者使用固定Mock控制器结果，回读
+Agent Step JSONB中的逐轮Query、判断和证据Trace后级联清理。该验证未调用真实模型；
 不等于高并发、长期数据保留或故障注入下的数据库可靠性验证。
 
 真实Agent任务Evaluation基线（2026-08-09）：

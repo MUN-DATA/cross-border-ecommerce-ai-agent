@@ -12,6 +12,15 @@ Trace 持久化与离线评估。
 关务或跨境物流等领域要素，因此不宣称已经实现跨境业务能力。仓库名称暂时保留，
 跨境电商仅作为后续可选扩展方向；平台核心能力不依赖特定业务领域。
 
+## V2-7 评测就绪修复
+
+50条政策RAG与50条Safe Text-to-SQL案例保持不变；三轮计划为300次case-run，尚未执行
+本版本付费评测。2026-09-18仅修复评分分层、失败取证、预算计数和冻结门禁，不增加业务功能。
+答案语义正确率与引用支持率须在运行后单独复核，未复核时为`null / pending_review`，不能用
+证据Recall或引用ID校验率代替。SDK隐式重试关闭，未知usage保留预算预留；逐请求和逐案例
+写入本地JSONL，数据库Trace不再自动清理。正式运行仅允许两任务共享预算一起执行，首轮禁止覆盖。
+详见[评测修复与门禁报告](docs/V2_7_READINESS_REPAIR_REPORT.zh-CN.md)。
+
 ## 已验证能力
 
 - FastAPI API、Pydantic 请求/响应校验与统一错误边界；
@@ -25,8 +34,13 @@ Trace 持久化与离线评估。
   评估入口；在同一困难集上保存Vector/Hybrid质量与本地延迟对比；
 - V2-4C Reranker：使用本地`BAAI/bge-reranker-base` ONNX Cross-Encoder对RRF
   Top-10候选二次排序，并保存同一固定集上的质量、候选污染与延迟对比；
+- V2-6检索性能收口：固定24题三轮本地实验将Cross-Encoder候选默认值从10降至6，
+  Recall/MRR/nDCG不下降，热运行中位P95从437.35ms降至263.19ms；
 - V2-4D有界政策检索：独立控制器可在每轮检索后结构化判断直接采用证据、改写一次或
   拒答，选择性合并跨轮互补证据并记录Trace；固定24题真实判断模型评估已保存；
+- V2-6A Agentic RAG应用接入：`POST /agent/runs`可通过显式
+  `policy_retrieval_mode=agentic`启用有界政策检索复合Tool；默认仍为普通检索，逐轮
+  检索、判断、改写或拒答Trace随Agent Step返回并进入现有持久化结果；
 - V2-4D离线评分器：复用同一24 Case真值，在控制器运行结束后测量有答案正确/误拒答、
   无答案拒答/假阳性、最终证据、改写收益/伤害、轮数和端到端延迟；真值不会传给运行时；
 - V2-4D真实评估入口：可装配Vector/Hybrid/Reranked Backend、Responses判断Provider、
@@ -38,29 +52,37 @@ Trace 持久化与离线评估。
 - Agent Run、Step、Attempt 三层 Trace 的 PostgreSQL 单事务持久化；
 - V2-5 Safe Text-to-SQL：最小分析Schema、业务语义、PostgreSQL AST白名单、专用只读
   Reader、结构化候选Provider、安全编排、脱敏Trace、E1/E2安全评估和联合回归；
+- V2-6B Safe Text-to-SQL应用接入：`POST /agent/runs`可通过显式
+  `enable_safe_text_to_sql=true`开放长尾分析Tool；受控SQL Tool始终保留，结果通过
+  稳定数据证据ID约束最终回答，Tool问题参数在Step/Observation Trace中只保存哈希；
 - Agent Evaluation v1：已保存首个真实固定基线；Evaluation v2 已实现业务数字、
   数据/政策引用、答案结构/内容、拒答结果和重试轨迹的确定性评分，以及重复运行稳定性
   报告；8条固定合成Case的真实模型3轮基线为24/24 case-run通过。
+- V2-6独立留出契约：为Agentic Policy RAG和Safe Text-to-SQL分别冻结12条新案例，
+  与开发集ID及问题文本不重叠；首次真实模型运行均为12/12，完整失败记录与Token已保存。
 
 Docker Compose 的 API + PostgreSQL 本地运行配置已通过真实构建与集成冒烟验证：
 两个容器健康、数据库初始化完成，API 健康检查、数据库连接和商品风险查询成功。
 该边界属于本地 Compose 验证，不等于生产部署验证。
 
-当前默认测试基线为`302 passed, 8 skipped, 1 warning`，集成测试默认跳过。具体验证
+当前默认测试基线为`356 passed, 9 skipped, 1 warning`（2026-09-18），集成测试默认跳过。具体验证
 边界见[项目总纲](docs/AI_AGENT_PROJECT_PLAN.zh-CN.md)。V2-4在固定合成集、本地检索
 模型、真实判断模型与真实Agent三轮联合回归边界内为Verified；V2-5在固定合成集、
-真实模型、真实PostgreSQL和V2-3/V2-4联合回归边界内为Verified。默认API接入、V2-4D
-Trace持久化/硬超时和生产部署仍未完成。
+真实模型、真实PostgreSQL和V2-3/V2-4联合回归边界内为Verified。V2-4D已完成显式可选
+API→Runtime→复合Tool→Agent Step Trace接入，并通过单元、API隔离和Mock控制器到真实
+PostgreSQL的嵌套Trace持久化测试；新增可选模式又通过2条真实模型应用冒烟。驱动级
+硬超时、重复运行稳定性和生产部署仍未完成。
 
 V2-5A已完成威胁模型、最小分析Schema和固定安全攻击集；V2-5B完成PostgreSQL AST
 白名单与LIMIT规范化；V2-5C完成职责分离角色、只读事务、硬超时和结果资源边界；
 V2-5D完成裁剪Schema、结构化`generate/abstain`候选Provider、安全编排和脱敏Trace
 持久化。D已用Mock生成走通真实PostgreSQL，只能标记为Verified（Mock生成单元测试 +
-Mock生成到真实PostgreSQL集成），没有真实模型SQL正确率。执行器尚未注册为Tool/API，
-V2-5E1又在25条固定合成Case上完成Mock Provider + 真实PostgreSQL评估。E2随后使用
+Mock生成到真实PostgreSQL集成），没有真实模型SQL正确率。V2-5E1又在25条固定合成
+Case上完成Mock Provider + 真实PostgreSQL评估；E2随后使用
 真实模型运行16条自然语言固定集，最终16/16通过，并复核三种政策检索、V2-4D 24/24
-与V2-3 Agent三轮24/24。模型始终只有候选生成能力，不持有数据库连接；Safe
-Text-to-SQL仍未注册为Tool或接入默认API。
+与V2-3 Agent三轮24/24。V2-6B再将执行链路注册为默认关闭的显式可选Tool。模型始终
+只有候选生成能力，不持有数据库连接；Safe Text-to-SQL不会替换现有预定义SQL Tool，
+也不会在未显式授权的Run中暴露给模型。
 
 ## 架构与数据流
 
@@ -74,9 +96,11 @@ Agent Runtime / Harness
   ├── Tool Registry / Executor
   │   ├── Product Risk SQL Tool ──────────→ PostgreSQL
   │   ├── Operations Investigation Tool ──→ PostgreSQL
-  │   └── Policy RAG Tool ────────────────→ Date-filtered policy index
-  ├── Safe Text-to-SQL（尚未接默认API）
-  │   └── Candidate Provider → AST Validator → Read-only Executor
+  │   ├── Standard Policy RAG Tool ───────→ Date-filtered policy index
+  │   └── Agentic Policy Tool（显式模式）
+  │       └── Search → Assess → Rewrite/Abstain（最多2轮）
+  ├── Safe Text-to-SQL Tool（显式启用）
+  │   └── Candidate Provider → AST Validator → Read-only Executor → Sanitized Trace
   ├── Timeout / Retry / Grounding
   └── Run / Step / Attempt Trace ─────────→ PostgreSQL
   ↓
@@ -157,6 +181,28 @@ curl -X POST http://127.0.0.1:8000/agent/runs \
   -d '{"query":"分析商品 2 的经营风险，并结合适用的售后政策给出建议。"}'
 ```
 
+显式启用有界Agentic政策检索（会同时产生Agent决策和证据判断模型调用）：
+
+```bash
+curl -X POST http://127.0.0.1:8000/agent/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"分析商品 2 的经营风险，并结合适用的售后政策给出建议。","policy_retrieval_mode":"agentic"}'
+```
+
+省略该字段时始终使用原有`standard`路径。两种模式在同一个Run中互斥，Runtime会拒绝
+模型调用当前模式未开放的政策Tool。
+
+显式启用Safe Text-to-SQL长尾分析（Agent决策与SQL候选生成都会产生模型调用）：
+
+```bash
+curl -X POST http://127.0.0.1:8000/agent/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"按商品类别统计当前允许视图中的商品数量。","enable_safe_text_to_sql":true}'
+```
+
+省略或设为`false`时，Runtime不向模型暴露`safe_text_to_sql`；预定义的
+`get_product_risk`和`analyze_product_operations`不受影响并继续优先使用。
+
 ## 本地 Python 开发
 
 项目当前使用 Conda 环境 `ecommerce-agent`。复制配置模板后，请自行填写本地数据库
@@ -191,6 +237,8 @@ POST /agent/runs
 get_product_risk           # V1 累计风险受控 SQL 分析
 analyze_product_operations # V2 双窗口运营调查与数据证据
 search_policy              # 按分析日期过滤的普通 RAG 政策检索
+search_policy_agentic      # 显式模式下最多两轮检索/一次改写/证据不足拒答
+safe_text_to_sql           # 显式启用的长尾分析安全SQL链路
 ```
 
 V2 Agent 可动态选择运营调查和政策检索 Tool。运营趋势、退款原因、评论和政策 Chunk
@@ -316,12 +364,19 @@ Top-5排除Chunk出现率从0.4167升至0.5，无答案假阳性率仍为1.0，�
 高于Hybrid的约3.62ms；首次下载运行约263秒，缓存命中后的首次模型/索引初始化约
 1.75秒。应用默认Backend继续保持Vector，待V2-4D与联合回归后再决定运行时策略。
 
+V2-6只改变送入Cross-Encoder的候选数量，在同一24题开发集上对Top-10与Top-6各运行
+三次。质量指标保持一致；三轮热运行中位P50/P95从约327.89/437.35ms降至
+218.81/263.19ms，因此离线Reranker共享默认值采用6。该数字来自本地单进程固定合成
+集，不是生产负载测试；应用默认政策Backend仍保持Vector。
+
 V2-4D的`BoundedAgenticPolicyRetriever`调用现有`search_policy`，
 再由可替换的证据判断Provider返回`answer`、`rewrite`或`abstain`。默认预算为最多2次
 检索、最多1次改写、总计5秒；最终回答只能采用本轮真实返回且被明确选中的Chunk。
 每轮Query、检索状态、候选Chunk、耗时和判断结果会进入本次结果Trace。该总时限目前
 是调用前后的协作式检查，不能中断已经阻塞的Backend或模型调用；真实评估脚本使用
-30秒总预算。Trace也尚未写入现有Agent Run持久化。
+30秒总预算。V2-6A已将控制器封装为显式可选`search_policy_agentic`复合Tool，嵌套
+Trace会随Agent Step结果进入现有JSONB持久化路径；该新增路径已完成Repository单元、
+API隔离、Mock控制器到真实PostgreSQL持久化和真实模型应用冒烟。
 
 V2-4D离线评分器只把`query`、`top_k`和`as_of_date`交给控制器，待运行结束后才使用
 `expected_chunk_ids`与`excluded_chunk_ids`评分，避免运行时读取答案。指标同时包含
@@ -443,17 +498,28 @@ docs/                 架构、概念、数据模型与复习材料
 - Reranker模型约1.04GB，首次下载与模型初始化显著增加冷启动时间；当前只在离线固定
   集评估链路启用，未进入应用默认`search_policy`；
 - 当前 Tool 超时是线程等待上限，不能强制取消底层数据库或网络操作；
-- Trace 尚未实现参数脱敏、Token/成本采集、保留策略和历史查询 API；
+- 通用Agent Trace尚未实现整体参数脱敏、Token/成本采集、保留策略和历史查询API；
+  Safe Text-to-SQL的Tool问题参数已哈希，独立SQL Trace已脱敏，但Run级原始用户Query仍保留；
 - PostgreSQL 初始化脚本只在空数据卷首次启动时自动执行；
-- V2-5执行链路尚未注册为Tool或API；并发门禁是单进程信号量，不是多副本全局配额，
-  也尚未进行负载测试。Trace持久化失败会与查询结果分开报告，但尚未实现执行前审计
+- V2-5执行链路已作为默认关闭的显式可选Tool接入Agent API；并发门禁是单进程信号量，
+  不是多副本全局配额，也尚未进行负载测试。Trace持久化失败会与查询结果分开报告，但尚未实现执行前审计
   预写；真实模型结论仅来自16条固定合成Case，不代表开放问题或生产准确率。
+- Agentic政策检索只在`policy_retrieval_mode=agentic`时进入应用Tool面；复合Tool关闭外层
+  整段重试以避免重复模型调用，内部只做有界语义改写。接入后的真实模型稳定性、Token/
+  成本仍只在固定留出评估入口完整采集；新增应用链路已通过2条真实模型冒烟，但不代表
+  重复运行稳定性或生产端到端能力。
 
 进一步设计与验证记录：
 
+- [V2-6A Agentic RAG应用接入报告](docs/V2_6_AGENTIC_RAG_INTEGRATION_REPORT.zh-CN.md)
+- [V2-6B Safe Text-to-SQL应用接入报告](docs/V2_6_SAFE_TEXT_TO_SQL_INTEGRATION_REPORT.zh-CN.md)
+- [V2-6独立留出集与性能报告](docs/V2_6_HOLDOUT_AND_PERFORMANCE_REPORT.zh-CN.md)
+- [V2-6投递演示Runbook](docs/V2_6_DEMO_RUNBOOK.zh-CN.md)
+- [V2-6最终交付报告](docs/V2_6_DELIVERY_REPORT.zh-CN.md)
+
 - [项目总纲](docs/AI_AGENT_PROJECT_PLAN.zh-CN.md)
 - [概念地图](docs/AI_AGENT_CONCEPT_MAP.zh-CN.md)
-- [V2 运营风险调查任务契约（In Progress）](docs/V2_OPERATIONS_INVESTIGATION_CONTRACT.zh-CN.md)
+- [V2 运营风险调查任务契约](docs/V2_OPERATIONS_INVESTIGATION_CONTRACT.zh-CN.md)
 - [V2-4 政策检索评估契约](docs/V2_4_RETRIEVAL_EVALUATION_CONTRACT.zh-CN.md)
 - [V2-5 Safe Text-to-SQL安全契约](docs/V2_5_TEXT_TO_SQL_SECURITY_CONTRACT.zh-CN.md)
 - [RAG 面试复盘](docs/RAG_INTERVIEW_REVIEW.zh-CN.md)

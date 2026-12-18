@@ -12,9 +12,11 @@ from app.agent.contracts import (
     AgentToolCall,
 )
 from app.agent.openai_provider import (
+    AGENTIC_POLICY_INSTRUCTIONS,
     AGENT_INSTRUCTIONS,
     DEFAULT_AGENT_MAX_OUTPUT_TOKENS,
     OpenAIAgentDecisionProvider,
+    SAFE_TEXT_TO_SQL_INSTRUCTIONS,
 )
 from app.tools.base import ToolDefinition
 
@@ -107,6 +109,64 @@ def test_openai_agent_provider_sends_observations_and_returns_answer() -> None:
     assert model_input["user_query"] == "分析商品 1"
     assert model_input["observations"][0]["tool_name"] == "get_product_risk"
     assert model_input["observations"][0]["result"]["status"] == "success"
+
+
+def test_openai_agent_provider_adds_instructions_only_for_agentic_mode() -> None:
+    client = Mock()
+    client.responses.create.return_value = SimpleNamespace(
+        status="completed",
+        incomplete_details=None,
+        output=[SimpleNamespace(type="message")],
+        output_text="未检索到当前有效政策。",
+    )
+    provider = OpenAIAgentDecisionProvider(
+        model_name="test-model",
+        client=client,
+    )
+    state = AgentRunState(
+        request=AgentRequest(
+            query="查询政策",
+            policy_retrieval_mode="agentic",
+        )
+    )
+
+    provider.decide(state, [build_tool_definition()])
+
+    request = client.responses.create.call_args.kwargs
+    assert request["instructions"] == (
+        f"{AGENT_INSTRUCTIONS}\n\n{AGENTIC_POLICY_INSTRUCTIONS}"
+    )
+    model_input = json.loads(request["input"])
+    assert model_input["policy_retrieval_mode"] == "agentic"
+
+
+def test_openai_agent_provider_adds_safe_sql_context_only_when_enabled() -> None:
+    client = Mock()
+    client.responses.create.return_value = SimpleNamespace(
+        status="completed",
+        incomplete_details=None,
+        output=[SimpleNamespace(type="message")],
+        output_text="无法从允许Schema回答。",
+    )
+    provider = OpenAIAgentDecisionProvider(
+        model_name="test-model",
+        client=client,
+    )
+    state = AgentRunState(
+        request=AgentRequest(
+            query="执行长尾分析",
+            enable_safe_text_to_sql=True,
+        )
+    )
+
+    provider.decide(state, [build_tool_definition()])
+
+    request = client.responses.create.call_args.kwargs
+    assert request["instructions"] == (
+        f"{AGENT_INSTRUCTIONS}\n\n{SAFE_TEXT_TO_SQL_INSTRUCTIONS}"
+    )
+    model_input = json.loads(request["input"])
+    assert model_input["safe_text_to_sql_enabled"] is True
 
 
 def test_openai_agent_provider_rejects_invalid_tool_arguments() -> None:

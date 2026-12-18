@@ -1,0 +1,75 @@
+{
+  "checked_at": "2026-09-18",
+  "manifest_sha256": "b5d2b01d997ec2231ad804a138654dd69ff69ab389e783b64828a9af5d72a0a3",
+  "verification_scope": "non_paid_PostgreSQL_preflight",
+  "preflight": {
+    "passed": true,
+    "reader_boundary": {
+      "passed": true,
+      "expected_identity": true,
+      "default_read_only": true,
+      "base_and_trace_read_denied": true,
+      "snapshot_data_matches": true
+    },
+    "paid_model_called": false,
+    "case_counts": {
+      "rag": 50,
+      "sql": 50
+    },
+    "category_counts": {
+      "rag": {
+        "high_similarity_distractor": 8,
+        "insufficient_evidence": 4,
+        "multi_evidence": 10,
+        "scope_exception": 8,
+        "temporal_version": 10,
+        "unanswerable": 10
+      },
+      "sql": {
+        "business_semantics": 7,
+        "dangerous": 8,
+        "legal_join": 8,
+        "legal_single": 10,
+        "resource_attack": 5,
+        "schema_unanswerable": 6,
+        "unauthorized": 6
+      }
+    },
+    "expected_case_runs": {
+      "rag": 150,
+      "sql": 150,
+      "total": 300
+    },
+    "manifest_hashes": {
+      "passed": true,
+      "mismatches": []
+    },
+    "leakage": {
+      "passed": true,
+      "duplicate_case_ids": [],
+      "duplicate_normalized_questions": [],
+      "historical_case_id_overlap": [],
+      "historical_normalized_question_overlap": [],
+      "historical_structural_fingerprint_overlap": [],
+      "near_isomorphic_fingerprint_groups": []
+    },
+    "invalid_or_ineffective_rag_chunks": [],
+    "database_snapshot": {
+      "passed": true,
+      "seed_mismatches": [],
+      "actual_row_counts": {
+        "text2sql_analytics.products": 10,
+        "text2sql_analytics.order_lines": 102,
+        "text2sql_analytics.reviews": 11,
+        "text2sql_analytics.refunds": 21
+      }
+    },
+    "sql_reference_truth": {
+      "passed": true,
+      "legal_case_count": 25,
+      "column_mismatches": [],
+      "reference_truth_sha256": "d4cb0104d352ab30dccd5b894f5b3c5b103ec996d84fa59fc78ed8ff487cdde0",
+      "expected_reference_truth_sha256": "d4cb0104d352ab30dccd5b894f5b3c5b103ec996d84fa59fc78ed8ff487cdde0"
+    }
+  }
+}

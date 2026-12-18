@@ -6,6 +6,9 @@ from app.retrieval.reranker import PolicyReranker
 from app.retrieval.vector_index import PolicySearchMatch
 
 
+DEFAULT_RERANK_TOP_N = 6
+
+
 class CandidateSearchIndex(Protocol):
     """Return first-stage candidates before cross-encoder reranking."""
 
@@ -26,7 +29,7 @@ class RerankedPolicyIndex:
         self,
         candidate_index: CandidateSearchIndex,
         reranker: PolicyReranker,
-        rerank_top_n: int = 10,
+        rerank_top_n: int = DEFAULT_RERANK_TOP_N,
     ) -> None:
         if rerank_top_n <= 0:
             raise ValueError("rerank_top_n must be greater than zero.")

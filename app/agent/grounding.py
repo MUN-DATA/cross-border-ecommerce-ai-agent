@@ -31,7 +31,17 @@ POLICY_UNAVAILABLE_STATEMENT = (
     "[政策依据]政策检索暂时不可用，不能给出具体政策结论"
 )
 PARTIAL_CAUSE_EVIDENCE_STATEMENT = "[关联信号]原因证据不足"
+TEXT_TO_SQL_REJECTED_STATEMENT = (
+    "[数据依据]SQL候选未通过安全校验，不能执行"
+)
+TEXT_TO_SQL_ABSTAINED_STATEMENT = (
+    "[数据依据]允许的分析Schema无法回答该问题"
+)
+TEXT_TO_SQL_UNAVAILABLE_STATEMENT = (
+    "[数据依据]安全数据查询暂时不可用，不能给出查询结论"
+)
 _CITATION_LABELS = ("数据证据ID", "政策证据ID")
+_POLICY_TOOL_NAMES = {"search_policy", "search_policy_agentic"}
 
 
 def normalize_observed_citation_format(
@@ -43,7 +53,7 @@ def normalize_observed_citation_format(
     observed_ids = {
         chunk_id
         for observation in observations
-        if observation.tool_name == "search_policy"
+        if observation.tool_name in _POLICY_TOOL_NAMES
         for chunk_id in _extract_chunk_ids(observation)
     }
     observed_ids.update(
@@ -112,7 +122,7 @@ def validate_grounded_citations(
     allowed_chunk_ids = {
         chunk_id
         for observation in observations
-        if observation.tool_name == "search_policy"
+        if observation.tool_name in _POLICY_TOOL_NAMES
         for chunk_id in _extract_chunk_ids(observation)
     }
     allowed_data_evidence = {
@@ -121,6 +131,12 @@ def validate_grounded_citations(
         if observation.tool_name == "analyze_product_operations"
         for evidence_id, evidence_type in _extract_data_evidence(observation)
     }
+    allowed_data_evidence.update(
+        evidence
+        for observation in observations
+        if observation.tool_name == "safe_text_to_sql"
+        for evidence in _extract_text_to_sql_evidence(observation)
+    )
     cited_ids = set(CITATION_PATTERN.findall(answer))
     cited_data_ids = {
         citation for citation in cited_ids if citation.startswith("data:")
@@ -147,7 +163,7 @@ def validate_grounded_citations(
     required_metric_ids = {
         evidence_id
         for evidence_id, evidence_type in allowed_data_evidence.items()
-        if evidence_type == "metric"
+        if evidence_type in {"metric", "text_to_sql_result"}
     }
     if required_metric_ids and not required_metric_ids <= cited_data_ids:
         raise InvalidPolicyCitationError(
@@ -220,9 +236,9 @@ def _validate_business_outcome_language(
         )
 
     policy_statuses = {
-        observation.result.get("status")
+        _normalized_policy_status(observation)
         for observation in observations
-        if observation.tool_name == "search_policy"
+        if observation.tool_name in _POLICY_TOOL_NAMES
     }
     if (
         "no_results" in policy_statuses
@@ -239,17 +255,50 @@ def _validate_business_outcome_language(
             "Final answer made no explicit policy-unavailable statement."
         )
 
+    text_to_sql_statuses = {
+        observation.result.get("status")
+        for observation in observations
+        if observation.tool_name == "safe_text_to_sql"
+    }
+    required_statements = {
+        "rejected": TEXT_TO_SQL_REJECTED_STATEMENT,
+        "abstained": TEXT_TO_SQL_ABSTAINED_STATEMENT,
+        "error": TEXT_TO_SQL_UNAVAILABLE_STATEMENT,
+    }
+    for result_status, statement in required_statements.items():
+        if result_status in text_to_sql_statuses and statement not in answer:
+            raise InvalidPolicyCitationError(
+                "Final answer omitted the Safe Text-to-SQL outcome boundary."
+            )
+
+
+def _normalized_policy_status(observation: AgentObservation) -> str | None:
+    status = observation.result.get("status")
+    if observation.tool_name == "search_policy_agentic":
+        if status == "sufficient":
+            return "success"
+        if status == "insufficient":
+            return "no_results"
+    return status if isinstance(status, str) else None
+
 
 def _extract_chunk_ids(observation: AgentObservation) -> set[str]:
-    if observation.result.get("status") != "success":
+    if observation.tool_name == "search_policy":
+        if observation.result.get("status") != "success":
+            return set()
+        evidence = observation.result.get("matches")
+    elif observation.tool_name == "search_policy_agentic":
+        if observation.result.get("status") != "sufficient":
+            return set()
+        evidence = observation.result.get("evidence")
+    else:
         return set()
 
-    matches = observation.result.get("matches")
-    if not isinstance(matches, list):
+    if not isinstance(evidence, list):
         return set()
 
     chunk_ids: set[str] = set()
-    for match in matches:
+    for match in evidence:
         if not isinstance(match, dict):
             continue
         chunk_id = match.get("chunk_id")
@@ -281,3 +330,16 @@ def _extract_data_evidence(
         ):
             extracted.add((evidence_id, evidence_type))
     return extracted
+
+
+def _extract_text_to_sql_evidence(
+    observation: AgentObservation,
+) -> set[tuple[str, str]]:
+    if observation.result.get("status") != "success":
+        return set()
+    evidence_id = observation.result.get("evidence_id")
+    if not isinstance(evidence_id, str) or not evidence_id.startswith(
+        "data:text2sql:"
+    ):
+        return set()
+    return {(evidence_id, "text_to_sql_result")}

@@ -41,7 +41,14 @@ class AgentPersistenceStatus(StrEnum):
     PERSISTED = "persisted"
     FAILED = "failed"
 
-# 
+
+class PolicyRetrievalMode(StrEnum):
+    """Select the policy Tool surface for one Agent Run."""
+
+    STANDARD = "standard"
+    AGENTIC = "agentic"
+
+
 class AgentRequest(BaseModel):
     """Validated user input that starts one agent run."""
 
@@ -57,6 +64,10 @@ class AgentRequest(BaseModel):
         ),
     ]
     as_of_date: date = Field(default_factory=current_business_date)
+    policy_retrieval_mode: PolicyRetrievalMode = (
+        PolicyRetrievalMode.STANDARD
+    )
+    enable_safe_text_to_sql: bool = False
 
     @model_validator(mode="after")
     def reject_future_analysis_date(self) -> "AgentRequest":

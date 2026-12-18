@@ -1,4 +1,5 @@
 from datetime import date, datetime, timezone
+from hashlib import sha256
 from time import perf_counter
 
 from app.agent.contracts import (
@@ -12,6 +13,7 @@ from app.agent.contracts import (
     AgentTraceAttempt,
     AgentTraceStep,
     AgentToolCall,
+    PolicyRetrievalMode,
 )
 from app.agent.grounding import (
     normalize_observed_citation_format,
@@ -19,6 +21,7 @@ from app.agent.grounding import (
 )
 from app.agent.persistence import AgentRunPersistenceError, AgentRunStore
 from app.tools.executor import ToolExecutor, ToolTimeoutError
+from app.tools.base import ToolDefinition
 from app.tools.registry import ToolRegistry
 
 
@@ -58,7 +61,14 @@ class AgentRuntime:
 
         state = AgentRunState(request=request)
         run_started = perf_counter()
-        tools = self._tool_registry.list_definitions()
+        registered_tools = self._tool_registry.list_definitions()
+        registered_tool_names = {tool.name for tool in registered_tools}
+        tools = self._available_tools(
+            request.policy_retrieval_mode,
+            request.enable_safe_text_to_sql,
+            registered_tools,
+        )
+        available_tool_names = {tool.name for tool in tools}
 
         while state.step_count < self._max_steps:
             state.status = AgentRunStatus.PLANNING
@@ -152,6 +162,33 @@ class AgentRuntime:
                     run_started,
                 )
 
+            if (
+                decision.tool_name in registered_tool_names
+                and decision.tool_name not in available_tool_names
+            ):
+                state.trace_steps.append(
+                    AgentTraceStep(
+                        step_number=state.step_count,
+                        decision_type="tool_call",
+                        tool_name=decision.tool_name,
+                        arguments=self._trace_arguments(decision),
+                        decision_duration_ms=decision_duration_ms,
+                        status="failed",
+                        error_code="tool_not_allowed",
+                    )
+                )
+                return self._finish(
+                    self._fail(
+                        state,
+                        error_code="tool_not_allowed",
+                        message=(
+                            "Requested tool is not available in the selected "
+                            "Agent mode."
+                        ),
+                    ),
+                    run_started,
+                )
+
             if self._is_duplicate_tool_call(
                 decision,
                 state.observations,
@@ -161,7 +198,7 @@ class AgentRuntime:
                         step_number=state.step_count,
                         decision_type="tool_call",
                         tool_name=decision.tool_name,
-                        arguments=decision.arguments,
+                        arguments=self._trace_arguments(decision),
                         decision_duration_ms=decision_duration_ms,
                         status="failed",
                         error_code="duplicate_tool_call",
@@ -185,7 +222,7 @@ class AgentRuntime:
                         step_number=state.step_count,
                         decision_type="tool_call",
                         tool_name=decision.tool_name,
-                        arguments=decision.arguments,
+                        arguments=self._trace_arguments(decision),
                         decision_duration_ms=decision_duration_ms,
                         status="failed",
                         error_code="invalid_tool_time_scope",
@@ -279,7 +316,7 @@ class AgentRuntime:
                 AgentObservation(
                     step_number=state.step_count,
                     tool_name=decision.tool_name,
-                    arguments=decision.arguments,
+                    arguments=self._trace_arguments(decision),
                     # 把 Pydantic 对象转换成 Python 原生的字典（dict）
                     result=serialized_result,
                 )
@@ -289,7 +326,7 @@ class AgentRuntime:
                     step_number=state.step_count,
                     decision_type="tool_call",
                     tool_name=decision.tool_name,
-                    arguments=decision.arguments,
+                    arguments=self._trace_arguments(decision),
                     result=serialized_result,
                     decision_duration_ms=decision_duration_ms,
                     tool_duration_ms=tool_duration_ms,
@@ -341,7 +378,7 @@ class AgentRuntime:
             step_number=state.step_count,
             decision_type="tool_call",
             tool_name=decision.tool_name,
-            arguments=decision.arguments,
+            arguments=cls._trace_arguments(decision),
             decision_duration_ms=decision_duration_ms,
             tool_duration_ms=tool_duration_ms,
             attempts=[
@@ -364,12 +401,42 @@ class AgentRuntime:
         if decision.tool_name not in {
             "analyze_product_operations",
             "search_policy",
+            "search_policy_agentic",
         }:
             return True
         argument_date = decision.arguments.get("as_of_date")
         if isinstance(argument_date, date):
             argument_date = argument_date.isoformat()
         return argument_date == state.request.as_of_date.isoformat()
+
+    def _available_tools(
+        self,
+        policy_retrieval_mode: PolicyRetrievalMode,
+        enable_safe_text_to_sql: bool,
+        registered_tools: list[ToolDefinition],
+    ) -> list[ToolDefinition]:
+        hidden_policy_tool = (
+            "search_policy_agentic"
+            if policy_retrieval_mode == PolicyRetrievalMode.STANDARD
+            else "search_policy"
+        )
+        return [
+            tool
+            for tool in registered_tools
+            if tool.name != hidden_policy_tool
+            and (enable_safe_text_to_sql or tool.name != "safe_text_to_sql")
+        ]
+
+    @staticmethod
+    def _trace_arguments(decision: AgentToolCall) -> dict[str, object]:
+        if decision.tool_name != "safe_text_to_sql":
+            return decision.arguments
+        question = decision.arguments.get("question")
+        if not isinstance(question, str):
+            return {"question_sha256": "invalid"}
+        return {
+            "question_sha256": sha256(question.encode("utf-8")).hexdigest()
+        }
 
     @staticmethod
     def _elapsed_ms(started: float) -> float:
@@ -399,7 +466,8 @@ class AgentRuntime:
     ) -> bool:
         return any(
             observation.tool_name == decision.tool_name
-            and observation.arguments == decision.arguments
+            and observation.arguments
+            == AgentRuntime._trace_arguments(decision)
             for observation in observations
         )
 

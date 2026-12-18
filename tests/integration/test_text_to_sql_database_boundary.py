@@ -15,6 +15,13 @@ if os.getenv("RUN_POSTGRES_INTEGRATION") != "1":
         allow_module_level=True,
     )
 
+from app.agent.contracts import (  # noqa: E402
+    AgentFinalAnswer,
+    AgentRequest,
+    AgentRunState,
+    AgentToolCall,
+)
+from app.agent.runtime import AgentRuntime  # noqa: E402
 from app.database import (  # noqa: E402
     create_text_to_sql_engine,
     engine as owner_engine,
@@ -22,6 +29,7 @@ from app.database import (  # noqa: E402
 from app.repositories.text_to_sql_traces import (  # noqa: E402
     TextToSQLTraceRepository,
 )
+from app.repositories.agent_runs import AgentRunRepository  # noqa: E402
 from app.text_to_sql.executor import SafeSQLExecutor  # noqa: E402
 from app.text_to_sql.generation import (  # noqa: E402
     SQLCandidate,
@@ -32,6 +40,9 @@ from app.text_to_sql.service import (  # noqa: E402
     SafeTextToSQLService,
 )
 from app.text_to_sql.tracing import TextToSQLTrace  # noqa: E402
+from app.tools.base import ToolDefinition  # noqa: E402
+from app.tools.registry import ToolRegistry  # noqa: E402
+from app.tools.safe_text_to_sql import SafeTextToSQLTool  # noqa: E402
 
 
 TEXT_TO_SQL_DATABASE_URL = os.getenv("TEXT_TO_SQL_DATABASE_URL")
@@ -66,6 +77,23 @@ class IntegrationCandidateProvider:
                 reason="列出两个商品。",
             ),
             attempt_count=1,
+        )
+
+
+class RuntimeTextToSQLProvider:
+    def decide(
+        self,
+        state: AgentRunState,
+        _tools: list[ToolDefinition],
+    ):
+        if not state.observations:
+            return AgentToolCall(
+                tool_name="safe_text_to_sql",
+                arguments={"question": "列出两个商品名称"},
+            )
+        evidence_id = state.observations[0].result["evidence_id"]
+        return AgentFinalAnswer(
+            answer=f"查询返回两个商品。[{evidence_id}]"
         )
 
 
@@ -314,4 +342,74 @@ def test_service_runs_mock_generation_through_real_reader_and_trace_store() -> N
                     "DELETE FROM text_to_sql_traces WHERE trace_id = :trace_id"
                 ),
                 {"trace_id": result.trace.trace_id},
+            )
+
+
+def test_agent_runtime_runs_safe_sql_through_real_reader_and_both_traces() -> None:
+    service = SafeTextToSQLService(
+        IntegrationCandidateProvider(),
+        SafeSQLExecutor(reader_engine),
+        TextToSQLTraceRepository(owner_engine),
+    )
+    registry = ToolRegistry()
+    registry.register(SafeTextToSQLTool(service))
+    state = AgentRuntime(
+        registry,
+        RuntimeTextToSQLProvider(),
+        run_store=AgentRunRepository(owner_engine),
+    ).run(
+        AgentRequest(
+            query="执行长尾商品分析",
+            enable_safe_text_to_sql=True,
+        )
+    )
+
+    text_to_sql_trace_id = state.observations[0].result["trace"]["trace_id"]
+    try:
+        assert state.status == "completed"
+        assert state.persistence_status == "persisted"
+        assert state.observations[0].result["row_count"] == 2
+        assert state.observations[0].arguments.keys() == {"question_sha256"}
+
+        with owner_engine.connect() as connection:
+            agent_step = connection.execute(
+                text(
+                    """
+                    SELECT arguments, result
+                    FROM agent_trace_steps
+                    WHERE run_id = :run_id AND step_number = 1
+                    """
+                ),
+                {"run_id": state.run_id},
+            ).mappings().one()
+            safe_trace = connection.execute(
+                text(
+                    """
+                    SELECT validation_decision, execution_status, row_count
+                    FROM text_to_sql_traces
+                    WHERE trace_id = :trace_id
+                    """
+                ),
+                {"trace_id": text_to_sql_trace_id},
+            ).mappings().one()
+
+        assert set(agent_step["arguments"]) == {"question_sha256"}
+        assert agent_step["result"]["row_count"] == 2
+        assert safe_trace == {
+            "validation_decision": "allow",
+            "execution_status": "success",
+            "row_count": 2,
+        }
+    finally:
+        with owner_engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM agent_runs WHERE run_id = :run_id"),
+                {"run_id": state.run_id},
+            )
+            connection.execute(
+                text(
+                    "DELETE FROM text_to_sql_traces "
+                    "WHERE trace_id = :trace_id"
+                ),
+                {"trace_id": text_to_sql_trace_id},
             )
