@@ -50,7 +50,7 @@ Safe Text-to-SQL：合法单表 10，合法 JOIN 8，业务语义 7，危险请�
 docker compose run --rm \
   -e RUN_V2_7_LARGE_HOLDOUT=1 \
   -e OPENAI_API_KEY \
-  -v /Users/mun/Projects/cross-border-ecommerce-ai-agent:/app \
+  -v "$PWD:/app" \
   api python -m scripts.evaluate_v2_7_large_holdout \
   --execute --confirm-paid-model --task all --runs 3 \
   --model gpt-5.6-luna \
@@ -68,7 +68,7 @@ docker compose run --rm \
 
 ```bash
 docker compose run --rm \
-  -v /Users/mun/Projects/cross-border-ecommerce-ai-agent:/app \
+  -v "$PWD:/app" \
   api python -m scripts.evaluate_v2_7_large_holdout
 ```
 

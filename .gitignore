@@ -10,3 +10,11 @@ data/raw/*
 # Private local Codex/Work instructions and plans
 AGENTS.private.md
 docs/AI_AGENT_PROJECT_PLAN.private.md
+
+# Local learning and career preparation
+/LEARNING_LOG.md
+/README.development.local.md
+/docs/AI_AGENT_PROJECT_PLAN.zh-CN.md
+/docs/AI_AGENT_CONCEPT_MAP.zh-CN.md
+/docs/JD_REQUIREMENTS_MATRIX.zh-CN.md
+/docs/RAG_INTERVIEW_REVIEW.zh-CN.md

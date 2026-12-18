@@ -1,6 +1,6 @@
 # V2-7 评测可信度最小修复
 
-> 2026-09-18；仅项目一；没有付费调用、Git提交推送或业务功能扩展。
+> 2026-09-18；本阶段验证使用确定性测试和真实 PostgreSQL 预检。
 > 状态：Verified（确定性故障测试 + PostgreSQL安全/持久化集成 + 非付费预检）。
 > 正式300次case-run及运行后语义复核尚未完成。
 
@@ -58,11 +58,11 @@ RAG仍50题，SQL仍50题，三轮仍300次case-run。新旧ID、规范化问题
 
 修改文件：Provider；V2-7契约及新audit模块；正式Runner、freeze检查入口、语义复核入口；
 V2-7两份测试；Snapshot（补完整内容/Schema指纹）、Manifest、lock与新预检结果；
-README、项目状态、准备报告更正、报告模板及本报告。已有无关工作区修改保留，项目二未操作。
+README、项目状态、准备报告更正、报告模板及本报告。
 
 ```bash
 docker compose run --rm -e OPENAI_API_KEY= \
-  -v /Users/mun/Projects/cross-border-ecommerce-ai-agent:/app:ro \
+  -v "$PWD:/app:ro" \
   api python -m scripts.evaluate_v2_7_large_holdout
 ```
 
@@ -84,20 +84,9 @@ python -m scripts.review_v2_7_semantics \
 正式语义复核Packet；中止批次继续报告失败，不能伪装为全量评测。正式尝试后禁止重新冻结并以
 新输出覆盖第一次结果。新正式运行命令沿用准备报告，但固定 `--task all`、同一预算和已冻结Docker环境。
 
-## 剩余边界与面试口述
+## 剩余边界
 
 本地停止派发、HTTP timeout与Runtime停止等待不证明远端取消；未知usage需要账单对账。
 UTF-8预留及冻结单价只是本地保守费用门禁，无法保证Provider账单绝对封顶。
 依据OpenAI Docs核查SDK与应用重试分层：[官方速率限制说明](https://developers.openai.com/api/docs/guides/rate-limits)。
 没有新增生产准确率、安全认证、负载或跨境业务证据。
-
-可表述为：“为最终规模留出评测修复计数、预算和失败取证；将证据选择与答案语义、SQL正确性
-与安全处理分层报告，并在付费Client创建前验证冻结环境、真实Snapshot与专用Reader边界。”
-不能先填新留出准确率或稳定性成绩。
-
-理解检查：
-
-1. 为什么引用ID合法不能证明引用支持结论？
-2. 为什么超时且usage未知仍要占用预留费用？
-3. 三次失败输出一致，为什么不能称稳定成功？
-4. 为什么同样行数的数据库仍需要内容哈希？
